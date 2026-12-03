@@ -1,0 +1,17 @@
+Revision 2026.12.04
+===================
+  * Updated the Windows compilation SDK to: MinGW-w32 & MinGW-w64 v14.0.0,
+    SDL v1.2.15, SDL_Image v1.2.12, SDL_Mixer v1.2.12 and ZLib v1.3.1.
+  * Added Windows 64-bit support.
+  * Fixed transparent tiles when using OpenGL rendering.
+  * Fixed some errors in the level editor.
+  * Extended font support using the middle and big SuperTux fonts from
+    version 0.3.0 as a base. The old font was recreated.
+  * Added multilingual support, including: Castilian Spanish, Andalusian
+    Spanish (EPA) and Galician.
+  * Added language autodetection and an in-game language selector.
+  * Added *.BMP screenshot support using the 'F12' key.
+  * Improved gamepad support.
+
+
+# EOF #

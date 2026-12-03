@@ -1,0 +1,53 @@
+/**************************************************/
+/* Windows Resource.                              */
+/* Game: SuperTux (0.1.3)                         */
+/* Additional Programing: Fernando D. S.          */
+/* https://linktr.ee/suikazeraider                */
+/**************************************************/
+#if defined(_WIN32) || defined(_WIN64)
+#pragma code_page(65001)
+#include <windows.h>
+#include "defines.h"
+
+// Notes.
+#if defined(ARCH_X64)
+	#define ARCH_NOTE " (64 Bits)"
+#elif defined(ARCH_X32)
+	#define ARCH_NOTE " (32 Bits)"
+#else
+	#define ARCH_NOTE ""
+#endif
+
+IDI_ICON1 ICON "supertux.ico"
+
+/**************************************************/
+/* Properties.                                    */
+/**************************************************/
+1 VERSIONINFO
+FILEVERSION 0,1,3,0
+PRODUCTVERSION 0,1,3,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+{
+	BLOCK "StringFileInfo"
+	{
+		BLOCK "000004B0"
+		{
+			VALUE "CompanyName", "SuperTux Devel Team"
+			VALUE "FileDescription", "SuperTux" ARCH_NOTE
+			VALUE "FileVersion", "0.1.3.0"
+			VALUE "InternalName", "supertux"
+			VALUE "LegalCopyright", "Copyright (c) 2000-2005 SuperTux Devel Team"
+			VALUE "LegalTrademarks", "SuperTux"
+			VALUE "OriginalFilename", "supertux.exe"
+			VALUE "ProductName", "SuperTux"
+			VALUE "ProductVersion", "0.1.3.0 (" REVISION ")"
+		}
+	}
+
+	BLOCK "VarFileInfo"
+	{
+		VALUE "Translation", 0x0000, 0x04B0
+	}
+}
+#endif

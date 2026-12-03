@@ -1,0 +1,137 @@
+-- SuperTux -
+	Primera meta
+
+
+
+-Pogramadôh orihinâh
+
+	Bill Kendrick
+
+
+-Pogramaçión
+
+	Tobias (tobgle) Gläßer
+
+	Ricardo (blacksheep) Cruz
+
+	Ingo (grumbel) Ruhnke
+
+	Matthias (MatzeB) Braun
+
+
+-Pogramaçión adiçionâh
+
+	Ryan (sik0fewl) Flegel
+
+	Duong-Khang (neoneurone) NGUYEN
+
+
+-Gráficô
+
+	Ingo (grumbel) Ruhnke
+
+	Christopher A. (paroneayea) Webber
+
+	Benjamin P. (litespeed) Jung
+
+	Nikolaj (unDEFER) Krivchenkov
+
+	Stephen Groundwater
+
+
+-Diçeño de façê
+
+	Marek (Wansti) Möckel
+
+	Ingo (grumbel) Ruhnke
+
+
+-Îttoria
+
+	Christopher A. (paroneayea) Webber
+
+
+-Múçica
+
+	Marek (Wansti) Möckel
+
+	Mystical
+
+	Mortimer Twang
+
+
+-Çonío
+
+	Dîccô y çerbidorê FTP
+	con efêttô de çonío
+	gratuitô
+
+
+-Agradeçimientô
+
+	Larry Ewing
+ Creador de Tux, er pinguino de Linux
+
+	SDL y OpenGL
+ Por açer poçible êtta gran êpperiençia
+ de huego en Linux
+
+
+-Contâtto
+
+	Biçita nuêttra páhina web:
+http://supertux.berlios.de
+
+	O a noçotrô dirêttamente en IRC:
+#supertux en irc.freenode.net
+
+	Pa comentariô, ideâ y çuherençiâ
+	enbíanô un correo a:
+supertux-devel@berlios.de
+
+
+	Graçiâ por hugâh
+
+
+-SuperTux
+
+
+
+	La çegunda meta êttá'n camino...
+
+
+
+-Tomb Raider
+-Tanslations Spain
+
+
+-Pogramaçión adiçionâh
+
+	Fernando D. S.
+ https://linktr.ee/suikazeraider
+
+	fontanon
+
+
+-Gráficô adiçionalê
+
+	Fernando D. S.
+
+
+-Tradûççión al Andalûh EPA
+
+	AndaluGeeks
+ https://andaluh.es
+
+
+-Agradeçimientô
+
+	TraduSquare
+ https://tradusquare.es
+
+
+-Contâtto
+
+	Biçita nuêttra páhina web:
+https://trtranslationsspain.
+wordpress.com

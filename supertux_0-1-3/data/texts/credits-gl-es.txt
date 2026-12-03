@@ -1,0 +1,141 @@
+-- SuperTux -
+	Primeira meta
+
+
+
+-Desenvolvedor orixinal
+
+	Bill Kendrick
+
+
+-Programación
+
+	Tobias (tobgle) Gläßer
+
+	Ricardo (blacksheep) Cruz
+
+	Ingo (grumbel) Ruhnke
+
+	Matthias (MatzeB) Braun
+
+
+-Programación adicional
+
+	Ryan (sik0fewl) Flegel
+
+	Duong-Khang (neoneurone) NGUYEN
+
+
+-Gráficos
+
+	Ingo (grumbel) Ruhnke
+
+	Christopher A. (paroneayea) Webber
+
+	Benjamin P. (litespeed) Jung
+
+	Nikolaj (unDEFER) Krivchenkov
+
+	Stephen Groundwater
+
+
+-Deseño de niveis
+
+	Marek (Wansti) Möckel
+
+	Ingo (grumbel) Ruhnke
+
+
+-Historia
+
+	Christopher A. (paroneayea) Webber
+
+
+-Música
+
+	Marek (Wansti) Möckel
+
+	Mystical
+
+	Mortimer Twang
+
+
+-Son
+
+	Discos e servidores FTP
+	con efectos de son
+	de balde
+
+
+-Agradecementos
+
+	Larry Ewing
+ Creador de Tux, o pingüín de Linux
+
+	SDL e OpenGL
+ Por facer posible esta gran experiencia
+ de xogo en Linux
+
+
+-Contacto
+
+	Visita a nosa páxina web:
+http://supertux.berlios.de
+
+	Ou visítanos directamente en IRC:
+#supertux en irc.freenode.net
+
+	Para comentarios, ideas e suxestións
+	envíanos un correo a:
+supertux-devel@berlios.de
+
+
+	Grazas por xogares
+
+
+-SuperTux
+
+
+
+	A segunda meta está en camiño...
+
+
+
+-Tomb Raider
+-Tanslations Spain
+
+
+-Programación adicional
+
+	Fernando D. S.
+ https://linktr.ee/suikazeraider
+
+	fontanon
+
+
+-Gráficos adicionais
+
+	Fernando D. S.
+
+
+-Tradución ao galego
+
+	Rubén Vilaboa (anxo_cruel)
+
+
+-Revisión da tradución
+
+	Flavia (ozonosfera)
+
+
+-Agradecementos
+
+	TraduSquare
+ https://tradusquare.es
+
+
+-Contacto
+
+	Visita a nosa páxina web:
+https://trtranslationsspain.
+wordpress.com
