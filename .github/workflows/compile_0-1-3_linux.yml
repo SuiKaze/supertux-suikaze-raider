@@ -1,0 +1,107 @@
+#--------------------------------------------------
+# Game: SuperTux (0.1.3)
+# Additional Programing: Fernando D. S.
+# https://linktr.ee/suikazeraider
+# Platform: Linux (32 & 64 Bits)
+#--------------------------------------------------
+
+name: SuperTux 0.1.3 - Linux Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Enable 32-Bit Architecture (i386)
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+
+      - name: Install GCC 14
+        run: |
+          sudo apt-get install -y \
+            gcc-14 \
+            g++-14 \
+            gcc-14-multilib \
+            g++-14-multilib
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get install -y \
+            build-essential \
+            zip \
+            libsdl1.2-dev \
+            libsdl-image1.2-dev \
+            libsdl-mixer1.2-dev \
+            zlib1g-dev \
+            libgl-dev \
+            libsdl1.2-dev:i386 \
+            libsdl-image1.2-dev:i386 \
+            libsdl-mixer1.2-dev:i386 \
+            zlib1g-dev:i386 \
+            libgl-dev:i386
+
+      - name: Create Directories
+        run: |
+          mkdir -p bin32 bin64 obj32 obj64 download
+
+      - name: Compile 64-Bits
+        run: |
+          cd supertux_0-1-3
+          make \
+            CXX=g++-14 \
+            SRC_DIR=src \
+            OBJ_DIR=../obj64 \
+            BIN_DIR=../bin64 \
+            CXXFLAGS="-m64 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++26" \
+            CXXMACROS="-DARCH_X64 -DOPTIMIZE"
+
+      - name: Compile 32-Bits
+        run: |
+          cd supertux_0-1-3
+          make \
+            CXX=g++-14 \
+            SRC_DIR=src \
+            OBJ_DIR=../obj32 \
+            BIN_DIR=../bin32 \
+            CXXFLAGS="-m32 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++26" \
+            CXXMACROS="-DARCH_X32 -DOPTIMIZE"
+
+      - name: Check Executables
+        run: |
+          file bin32/supertux
+          file bin64/supertux
+
+      - name: Copy Directories & Files
+        run: |
+          cp -a bin32 download/
+          cp -a bin64 download/
+          cp -a supertux_0-1-3/data download/data
+          cp -a supertux_0-1-3/doc download/doc
+          cp -a supertux_0-1-3/linux/run_supertux_32.sh download/
+          cp -a supertux_0-1-3/linux/run_supertux_64.sh download/
+
+      - name: Set Permissions
+        run: |
+          chmod +x download/run_supertux_32.sh
+          chmod +x download/run_supertux_64.sh
+
+      - name: Create ZIP
+        run: |
+          cd download
+          zip -r ../supertux_0-1-3_linux.zip .
+
+      - name: Download ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_linux
+          path: supertux_0-1-3_linux.zip
+          retention-days: 7
