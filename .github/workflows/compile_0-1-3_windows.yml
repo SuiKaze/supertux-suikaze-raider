@@ -111,11 +111,16 @@ jobs:
       - name: Download Repository
         uses: actions/checkout@v4
 
+      - name: Install 7-Zip
+        run: |
+          choco install 7zip -y
+
       - name: Create Directories
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force download/bin32
           New-Item -ItemType Directory -Force download/bin64
+          New-Item -ItemType Directory -Force download/extras
 
       - name: Download 32-Bits
         uses: actions/download-artifact@v4
@@ -139,10 +144,26 @@ jobs:
           Copy-Item external/mingw32/bin/*.dll download/bin32/
           Copy-Item external/mingw64/bin/*.dll download/bin64/
 
+      - name: Compress Source Code
+        run: |
+          mkdir -p download/extras
+          cd supertux_0-1-3
+          zip -r ../download/extras/src.zip src makefile
+
+      - name: Compress Source Code
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path download/extras
+          7z a -t7z download/extras/src.7z supertux_0-1-3/src supertux_0-1-3/makefile
+
       - name: Create ZIP
         shell: pwsh
         run: |
           Compress-Archive -Path download/* -DestinationPath supertux_0-1-3_windows.zip
+
+      - name: Create 7Z
+        run: |
+          7z a -t7z supertux_0-1-3_windows.7z download/*
 
       - name: Upload ZIP
         uses: actions/upload-artifact@v4
