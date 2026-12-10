@@ -3,6 +3,7 @@
 # Additional Programming: Fernando D. S.
 # https://linktr.ee/suikazeraider
 # Platform: Linux (32 & 64 Bits)
+# Compiler: GCC
 #--------------------------------------------------
 
 name: SuperTux 0.1.3 - Linux Build
