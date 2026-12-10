@@ -1,0 +1,39 @@
+#--------------------------------------------------
+# Game: SuperTux (0.1.3)
+# Additional Programing: Fernando D. S.
+# https://linktr.ee/suikazeraider
+# Compiler: GCC
+# Platfom: Linux (32 Bits)
+#--------------------------------------------------
+CXX = g++
+CXXFLAGS = -m32 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++26
+CXXMACROS = -DARCH_X32 -DOPTIMIZE
+CXXLIBS = -lSDL_image -lSDL_mixer -lz -lSDL -lGL
+
+SRC_DIR = ../src
+OBJ_DIR = ../obj
+BIN_DIR = ../bin32
+TARGET = $(BIN_DIR)/supertux
+
+SOURCES = $(wildcard $(SRC_DIR)/*.cpp)
+OBJECTS = $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SOURCES))
+
+.PHONY: all clean
+
+all: $(TARGET)
+
+$(OBJ_DIR):
+	mkdir -p "$@"
+
+$(BIN_DIR):
+	mkdir -p "$@"
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR)
+	$(CXX) $(CXXFLAGS) $(CXXMACROS) -c $< -o $@
+
+$(TARGET): $(OBJECTS) | $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) $(OBJECTS) -o $@ $(CXXLIBS)
+
+clean:
+	rm -f $(OBJECTS)
+	rm -f $(TARGET)
