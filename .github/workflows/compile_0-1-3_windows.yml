@@ -171,3 +171,10 @@ jobs:
           name: supertux_0-1-3_windows
           path: supertux_0-1-3_windows.zip
           retention-days: 7
+
+      - name: Upload 7Z
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_windows
+          path: supertux_0-1-3_windows.7z
+          retention-days: 7

@@ -179,3 +179,10 @@ jobs:
           name: supertux_0-1-3_linux
           path: supertux_0-1-3_linux.zip
           retention-days: 7
+
+      - name: Download 7Z
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_linux
+          path: supertux_0-1-3_linux.7z
+          retention-days: 7
