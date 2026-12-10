@@ -46,11 +46,6 @@ jobs:
             OBJ_DIR=../obj64 \
             BIN_DIR=../bin64
 
-      - name: Copy MinGW Runtime
-        shell: msys2 {0}
-        run: |
-          cp /mingw64/bin/libwinpthread-1.dll bin64/
-
       - name: Check Executable
         shell: msys2 {0}
         run: |
@@ -94,12 +89,6 @@ jobs:
             SRC_DIR=src \
             OBJ_DIR=../obj32 \
             BIN_DIR=../bin32
-
-      - name: Copy MinGW Runtime
-        shell: msys2 {0}
-        run: |
-          cp /mingw32/bin/libwinpthread-1.dll bin32/
-          cp /mingw32/bin/libgcc_s_dw2-1.dll bin32/
 
       - name: Check Executable
         shell: msys2 {0}
