@@ -1,0 +1,152 @@
+#--------------------------------------------------
+# Game: SuperTux (0.1.3)
+# Additional Programing: Fernando D. S.
+# Platform: Windows (32 & 64 Bits)
+# Compiler: MinGW-w64
+#--------------------------------------------------
+
+name: SuperTux 0.1.3 - Windows Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+
+  build64:
+    runs-on: windows-latest
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-make
+            mingw-w64-x86_64-SDL
+            mingw-w64-x86_64-SDL_image
+            mingw-w64-x86_64-SDL_mixer
+            mingw-w64-x86_64-zlib
+
+      - name: Create Directories
+        shell: msys2 {0}
+        run: |
+          mkdir -p bin64 obj64
+
+      - name: Compile 64-Bits
+        shell: msys2 {0}
+        run: |
+          cd supertux_0-1-3
+          make -f makefile/ming64w_windows.mk \
+            SRC_DIR=src \
+            OBJ_DIR=../obj64 \
+            BIN_DIR=../bin64
+
+      - name: Check Executable
+        shell: msys2 {0}
+        run: |
+          file bin64/supertux.exe
+
+      - name: Upload 64-Bits
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-win64
+          path: bin64/supertux.exe
+          retention-days: 1
+
+  build32:
+    runs-on: windows-latest
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+          install: >-
+            mingw-w64-i686-gcc
+            mingw-w64-i686-make
+            mingw-w64-i686-SDL
+            mingw-w64-i686-SDL_image
+            mingw-w64-i686-SDL_mixer
+            mingw-w64-i686-zlib
+
+      - name: Create Directories
+        shell: msys2 {0}
+        run: |
+          mkdir -p bin32 obj32
+
+      - name: Compile 32-Bits
+        shell: msys2 {0}
+        run: |
+          cd supertux_0-1-3
+          make -f makefile/ming32w_windows.mk \
+            SRC_DIR=src \
+            OBJ_DIR=../obj32 \
+            BIN_DIR=../bin32
+
+      - name: Check Executable
+        shell: msys2 {0}
+        run: |
+          file bin32/supertux.exe
+
+      - name: Upload 32-Bits
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-win32
+          path: bin32/supertux.exe
+          retention-days: 1
+
+  package:
+    needs: [ build32, build64 ]
+    runs-on: windows-latest
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Create Directories
+        run: |
+          New-Item -ItemType Directory -Force download/bin32
+          New-Item -ItemType Directory -Force download/bin64
+
+      - name: Download 32-Bits
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-win32
+          path: download/bin32
+
+      - name: Download 64-Bits
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-win64
+          path: download/bin64
+
+      - name: Copy Directories & Files
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse supertux_0-1-3/data download/data
+          Copy-Item -Recurse supertux_0-1-3/doc download/doc
+          Copy-Item supertux_0-1-3/windows/run_supertux_32.bat download/
+          Copy-Item supertux_0-1-3/windows/run_supertux_64.bat download/
+
+      - name: Create ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path download/* -DestinationPath supertux_0-1-3_windows.zip
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_windows
+          path: supertux_0-1-3_windows.zip
+          retention-days: 7
