@@ -1,0 +1,341 @@
+#--------------------------------------------------
+# Game: SuperTux (0.1.3)
+# Additional Programming: Fernando D. S.
+# Platform: MacOS (Intel & Apple Silicon)
+# Compiler: Clang
+#--------------------------------------------------
+
+name: SuperTux 0.1.3 - MacOS Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+
+  build64:
+    runs-on: macos-latest-intel
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Check Compiler
+        run: |
+          clang --version
+          clang++ --version
+          xcode-select -p
+          uname -m
+
+      - name: Install Dependencies
+        run: |
+          brew update
+          brew install \
+            pkgconf \
+            libpng \
+            jpeg-turbo \
+            libogg \
+            libvorbis \
+            dylibbundler
+
+      - name: Configure Environment
+        run: |
+          SDL_PREFIX="$RUNNER_TEMP/sdl12"
+          echo "SDL_PREFIX=$SDL_PREFIX" >> $GITHUB_ENV
+          echo "$SDL_PREFIX/bin" >> $GITHUB_PATH
+          echo "MACOSX_DEPLOYMENT_TARGET=10.13" >> $GITHUB_ENV
+          echo "CPATH=$SDL_PREFIX/include/SDL:$(brew --prefix libpng)/include:$(brew --prefix jpeg-turbo)/include:$(brew --prefix libogg)/include:$(brew --prefix libvorbis)/include" >> $GITHUB_ENV
+          echo "LIBRARY_PATH=$SDL_PREFIX/lib:$(brew --prefix libpng)/lib:$(brew --prefix jpeg-turbo)/lib:$(brew --prefix libogg)/lib:$(brew --prefix libvorbis)/lib" >> $GITHUB_ENV
+          echo "PKG_CONFIG_PATH=$SDL_PREFIX/lib/pkgconfig:$(brew --prefix libpng)/lib/pkgconfig:$(brew --prefix jpeg-turbo)/lib/pkgconfig:$(brew --prefix libogg)/lib/pkgconfig:$(brew --prefix libvorbis)/lib/pkgconfig" >> $GITHUB_ENV
+
+      - name: Download SDL 1.2.15
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdl-src"
+          cd "$RUNNER_TEMP/sdl-src"
+
+          curl -fL https://www.libsdl.org/release/SDL-1.2.15.tar.gz -o SDL.tar.gz
+          tar -xzf SDL.tar.gz
+          cd SDL-1.2.15
+
+          ./configure \
+            --prefix="$SDL_PREFIX" \
+            --disable-video-x11
+
+          make -j3
+          make install
+
+      - name: Download SDL_image 1.2.12
+        run: |
+          cd "$RUNNER_TEMP/sdl-src"
+
+          curl -fL https://www.libsdl.org/projects/SDL_image/release/SDL_image-1.2.12.tar.gz -o SDL_image.tar.gz
+          tar -xzf SDL_image.tar.gz
+          cd SDL_image-1.2.12
+
+          CPPFLAGS="-I$SDL_PREFIX/include/SDL -I$(brew --prefix libpng)/include -I$(brew --prefix jpeg-turbo)/include" \
+          LDFLAGS="-L$SDL_PREFIX/lib -L$(brew --prefix libpng)/lib -L$(brew --prefix jpeg-turbo)/lib" \
+          ./configure \
+            --prefix="$SDL_PREFIX" \
+            --with-sdl-prefix="$SDL_PREFIX"
+
+          make -j3
+          make install
+
+      - name: Download SDL_mixer 1.2.12
+        run: |
+          cd "$RUNNER_TEMP/sdl-src"
+
+          curl -fL https://www.libsdl.org/projects/SDL_mixer/release/SDL_mixer-1.2.12.tar.gz -o SDL_mixer.tar.gz
+          tar -xzf SDL_mixer.tar.gz
+          cd SDL_mixer-1.2.12
+
+          CPPFLAGS="-I$SDL_PREFIX/include/SDL -I$(brew --prefix libogg)/include -I$(brew --prefix libvorbis)/include" \
+          LDFLAGS="-L$SDL_PREFIX/lib -L$(brew --prefix libogg)/lib -L$(brew --prefix libvorbis)/lib" \
+          ./configure \
+            --prefix="$SDL_PREFIX" \
+            --with-sdl-prefix="$SDL_PREFIX" \
+            --enable-music-ogg \
+            --disable-music-ogg-shared
+
+          make -j3
+          make install
+
+      - name: Check SDL Installation
+        run: |
+          sdl-config --version
+          ls -l "$SDL_PREFIX/lib"
+
+      - name: Create Directories
+        run: |
+          mkdir -p bin64 obj64
+
+      - name: Compile 64-Bits (Intel)
+        run: |
+          cd supertux_0-1-3
+          make -f makefile/clang_macosx_x64.mk \
+            SRC_DIR=src \
+            OBJ_DIR=../obj64 \
+            BIN_DIR=../bin64 \
+            SDL_CONFIG="$SDL_PREFIX/bin/sdl-config"
+
+      - name: Check Executable
+        run: |
+          file bin64/supertux
+          lipo -archs bin64/supertux
+
+      - name: Copy Dependencies
+        run: |
+          dylibbundler \
+            -od \
+            -b \
+            -x bin64/supertux \
+            -d bin64 \
+            -p @executable_path/lib \
+            -s "$SDL_PREFIX/lib" \
+            -s "$(brew --prefix)/lib"
+
+          otool -L bin64/supertux
+
+      - name: Upload 64-Bits (Intel)
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-bin64
+          path: bin64/
+          retention-days: 1
+
+  build64arm:
+    runs-on: macos-latest
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Check Compiler
+        run: |
+          clang --version
+          clang++ --version
+          xcode-select -p
+          uname -m
+
+      - name: Install Dependencies
+        run: |
+          brew update
+          brew install \
+            pkgconf \
+            libpng \
+            jpeg-turbo \
+            libogg \
+            libvorbis \
+            dylibbundler
+
+      - name: Configure Environment
+        run: |
+          SDL_PREFIX="$RUNNER_TEMP/sdl12"
+          echo "SDL_PREFIX=$SDL_PREFIX" >> $GITHUB_ENV
+          echo "$SDL_PREFIX/bin" >> $GITHUB_PATH
+          echo "MACOSX_DEPLOYMENT_TARGET=11.0" >> $GITHUB_ENV
+          echo "CPATH=$SDL_PREFIX/include/SDL:$(brew --prefix libpng)/include:$(brew --prefix jpeg-turbo)/include:$(brew --prefix libogg)/include:$(brew --prefix libvorbis)/include" >> $GITHUB_ENV
+          echo "LIBRARY_PATH=$SDL_PREFIX/lib:$(brew --prefix libpng)/lib:$(brew --prefix jpeg-turbo)/lib:$(brew --prefix libogg)/lib:$(brew --prefix libvorbis)/lib" >> $GITHUB_ENV
+          echo "PKG_CONFIG_PATH=$SDL_PREFIX/lib/pkgconfig:$(brew --prefix libpng)/lib/pkgconfig:$(brew --prefix jpeg-turbo)/lib/pkgconfig:$(brew --prefix libogg)/lib/pkgconfig:$(brew --prefix libvorbis)/lib/pkgconfig" >> $GITHUB_ENV
+
+      - name: Download SDL 1.2.15
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdl-src"
+          cd "$RUNNER_TEMP/sdl-src"
+
+          curl -fL https://www.libsdl.org/release/SDL-1.2.15.tar.gz -o SDL.tar.gz
+          tar -xzf SDL.tar.gz
+          cd SDL-1.2.15
+
+          ./configure \
+            --prefix="$SDL_PREFIX" \
+            --disable-video-x11
+
+          make -j3
+          make install
+
+      - name: Download SDL_image 1.2.12
+        run: |
+          cd "$RUNNER_TEMP/sdl-src"
+
+          curl -fL https://www.libsdl.org/projects/SDL_image/release/SDL_image-1.2.12.tar.gz -o SDL_image.tar.gz
+          tar -xzf SDL_image.tar.gz
+          cd SDL_image-1.2.12
+
+          CPPFLAGS="-I$SDL_PREFIX/include/SDL -I$(brew --prefix libpng)/include -I$(brew --prefix jpeg-turbo)/include" \
+          LDFLAGS="-L$SDL_PREFIX/lib -L$(brew --prefix libpng)/lib -L$(brew --prefix jpeg-turbo)/lib" \
+          ./configure \
+            --prefix="$SDL_PREFIX" \
+            --with-sdl-prefix="$SDL_PREFIX"
+
+          make -j3
+          make install
+
+      - name: Download SDL_mixer 1.2.12
+        run: |
+          cd "$RUNNER_TEMP/sdl-src"
+
+          curl -fL https://www.libsdl.org/projects/SDL_mixer/release/SDL_mixer-1.2.12.tar.gz -o SDL_mixer.tar.gz
+          tar -xzf SDL_mixer.tar.gz
+          cd SDL_mixer-1.2.12
+
+          CPPFLAGS="-I$SDL_PREFIX/include/SDL -I$(brew --prefix libogg)/include -I$(brew --prefix libvorbis)/include" \
+          LDFLAGS="-L$SDL_PREFIX/lib -L$(brew --prefix libogg)/lib -L$(brew --prefix libvorbis)/lib" \
+          ./configure \
+            --prefix="$SDL_PREFIX" \
+            --with-sdl-prefix="$SDL_PREFIX" \
+            --enable-music-ogg \
+            --disable-music-ogg-shared
+
+          make -j3
+          make install
+
+      - name: Check SDL Installation
+        run: |
+          sdl-config --version
+          ls -l "$SDL_PREFIX/lib"
+
+      - name: Create Directories
+        run: |
+          mkdir -p bin64arm obj64arm
+
+      - name: Compile 64-Bits (ARM)
+        run: |
+          cd supertux_0-1-3
+          make -f makefile/clang_macosx_x64arm.mk \
+            SRC_DIR=src \
+            OBJ_DIR=../obj64arm \
+            BIN_DIR=../bin64arm \
+            SDL_CONFIG="$SDL_PREFIX/bin/sdl-config"
+
+      - name: Check Executable
+        run: |
+          file bin64arm/supertux
+          lipo -archs bin64arm/supertux
+
+      - name: Copy Dependencies
+        run: |
+          dylibbundler \
+            -od \
+            -b \
+            -x bin64arm/supertux \
+            -d bin64arm \
+            -p @executable_path/lib \
+            -s "$SDL_PREFIX/lib" \
+            -s "$(brew --prefix)/lib"
+
+          otool -L bin64arm/supertux
+
+      - name: Upload 64-Bits (ARM)
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-bin64arm
+          path: bin64arm/
+          retention-days: 1
+
+  package:
+    needs: [ build64, build64arm ]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Create Directories
+        run: |
+          mkdir -p download/bin64 download/bin64arm
+
+      - name: Download 64-Bits (Intel)
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-bin64
+          path: download/bin64
+
+      - name: Download 64-Bits (ARM)
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-bin64arm
+          path: download/bin64arm
+
+      - name: Copy Directories and Files
+        run: |
+          cp -a supertux_0-1-3/data download/data
+          cp -a supertux_0-1-3/doc download/doc
+          cp -a supertux_0-1-3/macos/run_supertux download/run_supertux.sh
+
+      - name: Set Permissions
+        run: |
+          chmod +x download/bin64/supertux
+          chmod +x download/bin64arm/supertux
+          chmod +x download/run_supertux.sh
+
+      - name: Compress Source Code
+        run: |
+          mkdir -p download/extras
+          cd supertux_0-1-3
+          zip -r ../download/extras/src.zip src makefile
+
+      - name: Create ZIP
+        run: |
+          cd download
+          zip -r ../supertux_0-1-3_macos.zip .
+
+      - name: Create 7Z
+        run: |
+          cd download
+          7z a -t7z ../supertux_0-1-3_linux.7z .
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_macos_zip
+          path: supertux_0-1-3_macos.zip
+          retention-days: 7
+
+      - name: Download 7Z
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_linux_7z
+          path: supertux_0-1-3_linux.7z
+          retention-days: 7
