@@ -6,7 +6,7 @@
 # Platfom: MacOS - Apple Silicon (64 Bits)
 #--------------------------------------------------
 CXX = clang++
-CXXFLAGS = -m64 -w -Os -s -std=gnu++26
+CXXFLAGS = -arch arm64 -w -Os -s -std=gnu++26
 CXXMACROS = -DARCH_X64 -DOPTIMIZE -D__LINUX__
 CXXLIBS = -lSDL_image -lSDL_mixer -lz -lSDL -framework OpenGL -framework Cocoa
 LDFLAGS = -Wl,-rpath,@executable_path
