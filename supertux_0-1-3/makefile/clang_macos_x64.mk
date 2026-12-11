@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 #--------------------------------------------------
 # Game: SuperTux (0.1.3)
 # Additional Programing: Fernando D. S.
@@ -80,4 +79,3 @@ $(TARGET): $(OBJECTS) | $(BIN_DIR)
 clean:
 	rm -f $(OBJECTS)
 	rm -f $(TARGET)
->>>>>>> 3c84d36480436e6812ac98cb3f41fe4e52402597
