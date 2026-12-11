@@ -54,6 +54,8 @@ jobs:
             libogg \
             libvorbis \
             sdl12-compat \
+            sdl12-compat-image \
+            sdl12-compat-mixer \
             dylibbundler \
             sevenzip
 
