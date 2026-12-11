@@ -16,6 +16,10 @@ OBJ_DIR = ../obj
 BIN_DIR = ../bin64
 TARGET = $(BIN_DIR)/supertux
 
+SDL_PREFIX ?= $(shell brew --prefix sdl12-compat)
+CXXFLAGS += -I$(SDL_PREFIX)/include -I$(SDL_PREFIX)/include/SDL
+LDFLAGS += -L$(SDL_PREFIX)/lib
+
 SOURCES = $(wildcard $(SRC_DIR)/*.cpp)
 OBJECTS = $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SOURCES))
 
