@@ -20,13 +20,18 @@ jobs:
       matrix:
         include:
           - architecture: Intel
+            artifact: supertux-intel
             runner: macos-15-intel
+            arch: x86_64
             makefile: clang_macos_x64.mk
             deployment: "10.13"
             binary_dir: bin64
             object_dir: obj64
+
           - architecture: Apple Silicon
-            runner: macos-latest
+            artifact: supertux-arm64
+            runner: macos-15
+            arch: arm64
             makefile: clang_macos_arm64.mk
             deployment: "11.0"
             binary_dir: bin64arm
@@ -44,6 +49,7 @@ jobs:
           clang++ --version
           xcode-select -p
           uname -m
+          test "$(uname -m)" = "${{ matrix.arch }}"
 
       - name: Install Dependencies
         run: |
@@ -54,39 +60,99 @@ jobs:
             libogg \
             libvorbis \
             sdl12-compat \
-            sdl12-compat-image \
-            sdl12-compat-mixer \
-            dylibbundler \
-            sevenzip
+            dylibbundler
 
       - name: Configure Environment
         run: |
           SDL_PREFIX="$(brew --prefix sdl12-compat)"
+          SDL_ADDON_PREFIX="$RUNNER_TEMP/sdl-addons"
 
-          echo "SDL_PREFIX=$SDL_PREFIX" >> $GITHUB_ENV
-          echo "$SDL_PREFIX/bin" >> $GITHUB_PATH
-          echo "MACOSX_DEPLOYMENT_TARGET=${{ matrix.deployment }}" >> $GITHUB_ENV
+          echo "SDL_PREFIX=$SDL_PREFIX" >> "$GITHUB_ENV"
+          echo "SDL_ADDON_PREFIX=$SDL_ADDON_PREFIX" >> "$GITHUB_ENV"
 
-          echo "CPATH=$SDL_PREFIX/include/SDL:$(brew --prefix libpng)/include:$(brew --prefix jpeg-turbo)/include:$(brew --prefix libogg)/include:$(brew --prefix libvorbis)/include" >> $GITHUB_ENV
+          echo "MACOSX_DEPLOYMENT_TARGET=${{ matrix.deployment }}" >> "$GITHUB_ENV"
 
-          echo "LIBRARY_PATH=$SDL_PREFIX/lib:$(brew --prefix libpng)/lib:$(brew --prefix jpeg-turbo)/lib:$(brew --prefix libogg)/lib:$(brew --prefix libvorbis)/lib" >> $GITHUB_ENV
+          echo "CPATH=$SDL_PREFIX/include:$SDL_PREFIX/include/SDL:$SDL_ADDON_PREFIX/include:$(brew --prefix libpng)/include:$(brew --prefix jpeg-turbo)/include:$(brew --prefix libogg)/include:$(brew --prefix libvorbis)/include" >> "$GITHUB_ENV"
 
-          echo "PKG_CONFIG_PATH=$SDL_PREFIX/lib/pkgconfig:$(brew --prefix libpng)/lib/pkgconfig:$(brew --prefix jpeg-turbo)/lib/pkgconfig:$(brew --prefix libogg)/lib/pkgconfig:$(brew --prefix libvorbis)/lib/pkgconfig" >> $GITHUB_ENV
+          echo "LIBRARY_PATH=$SDL_PREFIX/lib:$SDL_ADDON_PREFIX/lib:$(brew --prefix libpng)/lib:$(brew --prefix jpeg-turbo)/lib:$(brew --prefix libogg)/lib:$(brew --prefix libvorbis)/lib" >> "$GITHUB_ENV"
 
-      - name: Check Dependencies
+          echo "PKG_CONFIG_PATH=$SDL_PREFIX/lib/pkgconfig:$SDL_ADDON_PREFIX/lib/pkgconfig:$(brew --prefix libpng)/lib/pkgconfig:$(brew --prefix jpeg-turbo)/lib/pkgconfig:$(brew --prefix libogg)/lib/pkgconfig:$(brew --prefix libvorbis)/lib/pkgconfig" >> "$GITHUB_ENV"
+
+          echo "$SDL_PREFIX/bin" >> "$GITHUB_PATH"
+
+      - name: Build SDL_image 1.2
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdl-src"
+          mkdir -p "$SDL_ADDON_PREFIX"
+
+          cd "$RUNNER_TEMP/sdl-src"
+
+          curl -fL --retry 3 \
+            https://www.libsdl.org/projects/SDL_image/release/SDL_image-1.2.12.tar.gz \
+            -o SDL_image.tar.gz
+
+          tar -xzf SDL_image.tar.gz
+          cd SDL_image-1.2.12
+
+          export CPPFLAGS="-I$SDL_PREFIX/include/SDL -I$(brew --prefix libpng)/include -I$(brew --prefix jpeg-turbo)/include"
+          export CFLAGS="-arch ${{ matrix.arch }} -mmacosx-version-min=${{ matrix.deployment }}"
+          export LDFLAGS="-arch ${{ matrix.arch }} -L$SDL_PREFIX/lib -L$(brew --prefix libpng)/lib -L$(brew --prefix jpeg-turbo)/lib"
+
+          ./configure \
+            --prefix="$SDL_ADDON_PREFIX" \
+            --with-sdl-prefix="$SDL_PREFIX"
+
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+
+      - name: Build SDL_mixer 1.2
+        run: |
+          cd "$RUNNER_TEMP/sdl-src"
+
+          curl -fL --retry 3 \
+            https://www.libsdl.org/projects/SDL_mixer/release/SDL_mixer-1.2.12.tar.gz \
+            -o SDL_mixer.tar.gz
+
+          tar -xzf SDL_mixer.tar.gz
+          cd SDL_mixer-1.2.12
+
+          export CPPFLAGS="-I$SDL_PREFIX/include/SDL -I$SDL_ADDON_PREFIX/include -I$(brew --prefix libogg)/include -I$(brew --prefix libvorbis)/include"
+          export CFLAGS="-arch ${{ matrix.arch }} -mmacosx-version-min=${{ matrix.deployment }}"
+          export LDFLAGS="-arch ${{ matrix.arch }} -L$SDL_PREFIX/lib -L$SDL_ADDON_PREFIX/lib -L$(brew --prefix libogg)/lib -L$(brew --prefix libvorbis)/lib"
+
+          ./configure \
+            --prefix="$SDL_ADDON_PREFIX" \
+            --with-sdl-prefix="$SDL_PREFIX" \
+            --enable-music-ogg \
+            --disable-music-ogg-shared
+
+          make -j"$(sysctl -n hw.ncpu)"
+          make install
+
+      - name: Check SDL Installation
         run: |
           sdl-config --version
-          brew list --versions
+
+          test -f "$SDL_PREFIX/include/SDL/SDL.h"
+          test -f "$SDL_ADDON_PREFIX/include/SDL/SDL_image.h"
+          test -f "$SDL_ADDON_PREFIX/include/SDL/SDL_mixer.h"
+
+          test -e "$SDL_ADDON_PREFIX/lib/libSDL_image.dylib"
+          test -e "$SDL_ADDON_PREFIX/lib/libSDL_mixer.dylib"
+
+          ls -lh "$SDL_ADDON_PREFIX/lib"
 
       - name: Create Directories
         run: |
-          mkdir -p "${{ matrix.binary_dir }}" "${{ matrix.object_dir }}"
+          mkdir -p "${{ matrix.binary_dir }}"
+          mkdir -p "${{ matrix.object_dir }}"
 
       - name: Compile
         run: |
           cd supertux_0-1-3
 
-          make -f makefile/${{ matrix.makefile }} \
+          make -j"$(sysctl -n hw.ncpu)" \
+            -f makefile/${{ matrix.makefile }} \
             SRC_DIR=src \
             OBJ_DIR=../${{ matrix.object_dir }} \
             BIN_DIR=../${{ matrix.binary_dir }} \
@@ -106,6 +172,7 @@ jobs:
             -d "${{ matrix.binary_dir }}" \
             -p @executable_path/lib \
             -s "$SDL_PREFIX/lib" \
+            -s "$SDL_ADDON_PREFIX/lib" \
             -s "$(brew --prefix)/lib"
 
           otool -L "${{ matrix.binary_dir }}/supertux"
@@ -113,7 +180,7 @@ jobs:
       - name: Upload Build
         uses: actions/upload-artifact@v4
         with:
-          name: supertux-${{ matrix.architecture }}
+          name: ${{ matrix.artifact }}
           path: ${{ matrix.binary_dir }}/
           retention-days: 1
 
@@ -133,13 +200,13 @@ jobs:
       - name: Download Intel Build
         uses: actions/download-artifact@v4
         with:
-          name: supertux-Intel
+          name: supertux-intel
           path: download/bin64
 
       - name: Download ARM Build
         uses: actions/download-artifact@v4
         with:
-          name: supertux-Apple Silicon
+          name: supertux-arm64
           path: download/bin64arm
 
       - name: Copy Directories and Files
@@ -164,12 +231,12 @@ jobs:
       - name: Create ZIP
         run: |
           cd download
-          ditto -c -k --sequesterRsrc --keepParent . ../supertux_0-1-3_macos.zip
+          ditto -c -k --sequesterRsrc . ../supertux_0-1-3_macos.zip
 
       - name: Create 7Z
         run: |
           cd download
-          7z a -t7z ../supertux_0-1-3_macos.7z .
+          7zz a -t7z -r ../supertux_0-1-3_macos.7z .
 
       - name: Upload ZIP
         uses: actions/upload-artifact@v4
