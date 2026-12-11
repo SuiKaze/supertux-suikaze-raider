@@ -1,0 +1,181 @@
+#--------------------------------------------------
+# Game: SuperTux (0.1.3)
+# Additional Programming: Fernando D. S.
+# Platform: MacOS (Intel & Apple Silicon)
+# Compiler: Clang
+#--------------------------------------------------
+
+name: SuperTux 0.1.3 - MacOS Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: intel
+            runner: macos-latest-intel
+            makefile: clang_macos_x64.mk
+            deployment: "10.13"
+            binary_dir: bin64
+            object_dir: obj64
+          - architecture: arm64
+            runner: macos-latest
+            makefile: clang_macos_arm64.mk
+            deployment: "11.0"
+            binary_dir: bin64arm
+            object_dir: obj64arm
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Check Compiler
+        run: |
+          clang --version
+          clang++ --version
+          xcode-select -p
+          uname -m
+
+      - name: Install Dependencies
+        run: |
+          brew install \
+            pkgconf \
+            libpng \
+            jpeg-turbo \
+            libogg \
+            libvorbis \
+            sdl12-compat \
+            sdl2_image \
+            sdl2_mixer \
+            dylibbundler
+
+      - name: Configure Environment
+        run: |
+          echo "MACOSX_DEPLOYMENT_TARGET=${{ matrix.deployment }}" >> $GITHUB_ENV
+          echo "SDL_PREFIX=$(brew --prefix sdl12-compat)" >> $GITHUB_ENV
+          echo "$(brew --prefix sdl12-compat)/bin" >> $GITHUB_PATH
+
+          echo "CPATH=$(brew --prefix sdl12-compat)/include:$(brew --prefix sdl2_image)/include/SDL2:$(brew --prefix sdl2_mixer)/include/SDL2:$(brew --prefix libpng)/include:$(brew --prefix jpeg-turbo)/include:$(brew --prefix libogg)/include:$(brew --prefix libvorbis)/include" >> $GITHUB_ENV
+
+          echo "LIBRARY_PATH=$(brew --prefix sdl12-compat)/lib:$(brew --prefix sdl2_image)/lib:$(brew --prefix sdl2_mixer)/lib:$(brew --prefix libpng)/lib:$(brew --prefix jpeg-turbo)/lib:$(brew --prefix libogg)/lib:$(brew --prefix libvorbis)/lib" >> $GITHUB_ENV
+
+          echo "PKG_CONFIG_PATH=$(brew --prefix sdl12-compat)/lib/pkgconfig:$(brew --prefix sdl2_image)/lib/pkgconfig:$(brew --prefix sdl2_mixer)/lib/pkgconfig:$(brew --prefix libpng)/lib/pkgconfig:$(brew --prefix jpeg-turbo)/lib/pkgconfig:$(brew --prefix libogg)/lib/pkgconfig:$(brew --prefix libvorbis)/lib/pkgconfig" >> $GITHUB_ENV
+
+      - name: Check Dependencies
+        run: |
+          sdl-config --version
+          brew list --versions
+
+      - name: Create Directories
+        run: |
+          mkdir -p "${{ matrix.binary_dir }}" "${{ matrix.object_dir }}"
+
+      - name: Compile
+        run: |
+          cd supertux_0-1-3
+
+          make -f makefile/${{ matrix.makefile }} \
+            SRC_DIR=src \
+            OBJ_DIR=../${{ matrix.object_dir }} \
+            BIN_DIR=../${{ matrix.binary_dir }} \
+            SDL_CONFIG="$SDL_PREFIX/bin/sdl-config"
+
+      - name: Check Executable
+        run: |
+          file "${{ matrix.binary_dir }}/supertux"
+          lipo -archs "${{ matrix.binary_dir }}/supertux"
+
+      - name: Copy Dependencies
+        run: |
+          dylibbundler \
+            -od \
+            -b \
+            -x "${{ matrix.binary_dir }}/supertux" \
+            -d "${{ matrix.binary_dir }}" \
+            -p @executable_path/lib \
+            -s "$SDL_PREFIX/lib" \
+            -s "$(brew --prefix)/lib"
+
+          otool -L "${{ matrix.binary_dir }}/supertux"
+
+      - name: Upload Build
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-${{ matrix.architecture }}
+          path: ${{ matrix.binary_dir }}/
+          retention-days: 1
+
+  package:
+    needs: build
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Packaging Tool
+        run: |
+          brew install sevenzip
+
+      - name: Download Intel Build
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-intel
+          path: download/bin64
+
+      - name: Download ARM Build
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-arm64
+          path: download/bin64arm
+
+      - name: Copy Directories and Files
+        run: |
+          mkdir -p download/extras
+
+          cp -a supertux_0-1-3/data download/data
+          cp -a supertux_0-1-3/doc download/doc
+          cp -a supertux_0-1-3/macos/run_supertux.sh download/
+
+      - name: Set Permissions
+        run: |
+          chmod +x download/bin64/supertux
+          chmod +x download/bin64arm/supertux
+          chmod +x download/run_supertux.sh
+
+      - name: Compress Source Code
+        run: |
+          cd supertux_0-1-3
+          zip -r ../download/extras/src.zip src makefile
+
+      - name: Create ZIP
+        run: |
+          cd download
+          ditto -c -k --sequesterRsrc --keepParent . ../supertux_0-1-3_macos.zip
+
+      - name: Create 7Z
+        run: |
+          cd download
+          7z a -t7z ../supertux_0-1-3_macos.7z .
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_macos_zip
+          path: supertux_0-1-3_macos.zip
+          retention-days: 7
+
+      - name: Upload 7Z
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_macos_7z
+          path: supertux_0-1-3_macos.7z
+          retention-days: 7

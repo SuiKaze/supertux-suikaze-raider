@@ -22,11 +22,12 @@ jobs:
       - name: Download Repository
         uses: actions/checkout@v4
 
-      - name: Install GCC 14
+      - name: Install Latest GCC
         run: |
-          sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
           sudo apt-get update
-          sudo apt-get install -y gcc-14 g++-14
+          sudo apt-get install -y gcc g++
+          gcc --version
+          g++ --version
 
       - name: Install Dependencies
         run: |
@@ -53,6 +54,12 @@ jobs:
       - name: Check Executable
         run: |
           file bin64/supertux
+
+      - name: Copy Dependencies
+        run: |
+          cp -L /usr/lib/x86_64-linux-gnu/libSDL-1.2.so.0 bin64/
+          cp -L /usr/lib/x86_64-linux-gnu/libSDL_image-1.2.so.0 bin64/
+          cp -L /usr/lib/x86_64-linux-gnu/libSDL_mixer-1.2.so.0 bin64/
 
       - name: Upload 64-Bits
         uses: actions/upload-artifact@v4
@@ -106,6 +113,12 @@ jobs:
       - name: Check Executable
         run: |
           file bin32/supertux
+
+      - name: Copy Dependencies
+        run: |
+          cp -L /usr/lib/i386-linux-gnu/libSDL-1.2.so.0 bin32/
+          cp -L /usr/lib/i386-linux-gnu/libSDL_image-1.2.so.0 bin32/
+          cp -L /usr/lib/i386-linux-gnu/libSDL_mixer-1.2.so.0 bin32/
 
       - name: Upload 32-Bits
         uses: actions/upload-artifact@v4
@@ -176,13 +189,13 @@ jobs:
       - name: Download ZIP
         uses: actions/upload-artifact@v4
         with:
-          name: supertux_0-1-3_linux.zip
+          name: supertux_0-1-3_linux_zip
           path: supertux_0-1-3_linux.zip
           retention-days: 7
 
       - name: Download 7Z
         uses: actions/upload-artifact@v4
         with:
-          name: supertux_0-1-3_linux.7z
+          name: supertux_0-1-3_linux_7z
           path: supertux_0-1-3_linux.7z
           retention-days: 7

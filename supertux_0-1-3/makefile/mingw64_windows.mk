@@ -2,19 +2,19 @@
 # Game: SuperTux (0.1.3)
 # Additional Programing: Fernando D. S.
 # https://linktr.ee/suikazeraider
-# Compiler: Ming32w (14.0.0)
-# Platfom: Windows (32 Bits)
+# Compiler: Mingw64 (14.0.0)
+# Platfom: Windows (64 Bits)
 #--------------------------------------------------
 CXX = g++
-CXXFLAGS = -m32 -mwindows -municode -w -Os -s -static-libgcc -static-libstdc++ -std=c++26
-CXXMACROS = -DARCH_X32 -D_UNICODE -DOPTIMIZE
+CXXFLAGS = -m64 -mwindows -municode -w -Os -s -static-libgcc -static-libstdc++ -std=c++26
+CXXMACROS = -DARCH_X64 -D_UNICODE -DOPTIMIZE
 CXXLIBS = -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL -lopengl32
 WINDRES = windres
-WINDRESFLAGS = -F pe-i386
+WINDRESFLAGS = -F pe-x86-64
 
 SRC_DIR = ../src
 OBJ_DIR = ../obj
-BIN_DIR = ../bin32
+BIN_DIR = ../bin64
 TARGET = $(BIN_DIR)/supertux.exe
 
 RESOURCE_SRC = $(SRC_DIR)/resource.rc

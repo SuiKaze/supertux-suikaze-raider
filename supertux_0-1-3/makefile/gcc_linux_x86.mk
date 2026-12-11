@@ -7,8 +7,9 @@
 #--------------------------------------------------
 CXX = g++
 CXXFLAGS = -m32 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++26
-CXXMACROS = -DARCH_X32 -DOPTIMIZE
+CXXMACROS = -DARCH_X86 -DOPTIMIZE
 CXXLIBS = -lSDL_image -lSDL_mixer -lz -lSDL -lGL
+LDFLAGS = -Wl,-rpath,'$$ORIGIN'
 
 SRC_DIR = ../src
 OBJ_DIR = ../obj
@@ -32,7 +33,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR)
 	$(CXX) $(CXXFLAGS) $(CXXMACROS) -c $< -o $@
 
 $(TARGET): $(OBJECTS) | $(BIN_DIR)
-	$(CXX) $(CXXFLAGS) $(OBJECTS) -o $@ $(CXXLIBS)
+	$(CXX) $(CXXFLAGS) $(LDFLAGS) $(OBJECTS) -o $@ $(CXXLIBS)
 
 clean:
 	rm -f $(OBJECTS)

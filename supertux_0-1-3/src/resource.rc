@@ -12,7 +12,7 @@
 // Notes.
 #if defined(ARCH_X64)
 	#define ARCH_NOTE " (64 Bits)"
-#elif defined(ARCH_X32)
+#elif defined(ARCH_X86) || defined(ARCH_X32)
 	#define ARCH_NOTE " (32 Bits)"
 #else
 	#define ARCH_NOTE ""
