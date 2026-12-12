@@ -173,10 +173,11 @@ jobs:
           Copy-Item external/mingw64_windows/bin/zlib1.dll download/bin64/
 
       - name: Compress Source Code
+        shell: pwsh
         run: |
-          mkdir -p download/extras
-          cd supertux_0-1-3
-          zip -r ../download/extras/src.zip src makefile
+          New-Item -ItemType Directory -Force -Path download/extras
+          Set-Location supertux_0-1-3
+          Compress-Archive -Path src, makefile -DestinationPath ../download/extras/src.zip -Force
 
       - name: Compress Source Code
         shell: pwsh
