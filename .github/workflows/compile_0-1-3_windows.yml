@@ -56,7 +56,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: supertux-win64
-          path: bin64/supertux.exe
+          path: bin64/
           retention-days: 1
 
   build32:
@@ -100,7 +100,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: supertux-win32
-          path: bin32/supertux.exe
+          path: bin32/
           retention-days: 1
 
   package:
