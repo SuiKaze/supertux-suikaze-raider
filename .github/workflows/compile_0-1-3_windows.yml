@@ -188,11 +188,13 @@ jobs:
       - name: Create ZIP
         shell: pwsh
         run: |
-          Compress-Archive -Path download/* -DestinationPath supertux_0-1-3_windows.zip
+          Set-Location download
+          Compress-Archive -Path ./* -DestinationPath supertux_0-1-3_windows.zip
 
       - name: Create 7Z
         run: |
-          7z a -t7z supertux_0-1-3_windows.7z download/*
+          Set-Location download
+          7z a -t7z supertux_0-1-3_windows.7z ./*
 
       - name: Upload ZIP
         uses: actions/upload-artifact@v4
