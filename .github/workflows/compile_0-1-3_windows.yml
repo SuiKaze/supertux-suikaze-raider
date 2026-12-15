@@ -179,22 +179,16 @@ jobs:
           Set-Location supertux_0-1-3
           Compress-Archive -Path src, makefile -DestinationPath ../download/extras/src.zip -Force
 
-      - name: Compress Source Code
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path download/extras
-          7z a -t7z download/extras/src.7z supertux_0-1-3/src supertux_0-1-3/makefile
-
       - name: Create ZIP
         shell: pwsh
         run: |
           Set-Location download
-          Compress-Archive -Path ./* -DestinationPath supertux_0-1-3_windows.zip
+          Compress-Archive -Path ./* -DestinationPath ../supertux_0-1-3_windows.zip
 
       - name: Create 7Z
         run: |
           Set-Location download
-          7z a -t7z supertux_0-1-3_windows.7z ./*
+          7z a -t7z ../supertux_0-1-3_windows.7z ./*
 
       - name: Upload ZIP
         uses: actions/upload-artifact@v4
