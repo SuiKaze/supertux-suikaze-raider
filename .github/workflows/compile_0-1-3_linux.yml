@@ -18,8 +18,8 @@ jobs:
   build64:
     runs-on: ubuntu-22.04
 
-    container:
-      image: ubuntu:20.04
+    #container:
+      #image: ubuntu:20.04
 
     steps:
       - name: Download Repository
@@ -74,8 +74,8 @@ jobs:
   build32:
     runs-on: ubuntu-22.04
 
-    container:
-      image: ubuntu:20.04
+    #container:
+      #image: ubuntu:20.04
 
     steps:
       - name: Download Repository
