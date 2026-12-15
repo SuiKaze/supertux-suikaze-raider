@@ -6,7 +6,9 @@
 # Platfom: Linux (64 Bits)
 #--------------------------------------------------
 CXX = g++
+SYSROOT = /opt/sysroots/glibc-2.3.2
 CXXFLAGS = -m64 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++26
+CXXFLAGS += --sysroot=$(SYSROOT)
 CXXMACROS = -DARCH_X64 -DOPTIMIZE
 CXXLIBS = -lSDL_image -lSDL_mixer -lz -lSDL -lGL
 LDFLAGS = -Wl,-rpath,'$$ORIGIN'
