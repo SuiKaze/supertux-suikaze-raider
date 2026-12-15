@@ -8,7 +8,8 @@
 CXX = g++
 CXXFLAGS = -m64 -mwindows -municode -w -Os -s -static-libgcc -static-libstdc++ -std=c++26
 CXXMACROS = -DARCH_X64 -D_UNICODE -DOPTIMIZE
-CXXLIBS = -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL -lopengl32
+CXXLIBS = -Wl,-Bstatic -Wl,--whole-archive -lwinpthread -Wl,--no-whole-archive -Wl,-Bdynamic
+CXXLIBS += -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL -lopengl32
 WINDRES = windres
 WINDRESFLAGS = -F pe-x86-64
 
