@@ -6,7 +6,7 @@
 # Platfom: Linux (64 Bits)
 #--------------------------------------------------
 CXX = g++
-CXXFLAGS = -m64 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++20
+CXXFLAGS = -m64 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++11
 CXXMACROS = -DARCH_X64 -DOPTIMIZE
 CXXLIBS = -lSDL_image -lSDL_mixer -lz -lSDL -lGL
 LDFLAGS = -Wl,-rpath,'$$ORIGIN'
