@@ -16,7 +16,7 @@ on:
 jobs:
 
   build64:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Download Repository
@@ -69,7 +69,7 @@ jobs:
           retention-days: 1
 
   build32:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Download Repository
@@ -129,7 +129,7 @@ jobs:
 
   package:
     needs: [ build32, build64 ]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Download Repository
