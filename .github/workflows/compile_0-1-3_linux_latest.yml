@@ -1,14 +1,12 @@
-
 #--------------------------------------------------
 # Game: SuperTux (0.1.3)
 # Additional Programming: Fernando D. S.
 # https://linktr.ee/suikazeraider
 # Platform: Linux (32 & 64 Bits)
-# Compiler: GCC 14
-# Build Environment: Ubuntu 20.04
+# Compiler: GCC
 #--------------------------------------------------
 
-name: _Test_ - Linux Build (Legacy)
+name: SuperTux 0.1.3 - Linux Build (Latest)
 
 on:
   push:
@@ -18,30 +16,22 @@ on:
 jobs:
 
   build64:
-    runs-on: ubuntu-22.04
-
-    container:
-      image: ubuntu:20.04
+    runs-on: ubuntu-latest
 
     steps:
       - name: Download Repository
         uses: actions/checkout@v4
 
-      - name: Install GCC 14
+      - name: Install Latest GCC
         run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get update
-          apt-get install -y software-properties-common
-          add-apt-repository -y ppa:ubuntu-toolchain-r/test
-          apt-get update
-          apt-get install -y gcc-14 g++-14 make
-          gcc-14 --version
-          g++-14 --version
+          sudo apt-get update
+          sudo apt-get install -y gcc g++
+          gcc --version
+          g++ --version
 
       - name: Install Dependencies
         run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get install -y \
+          sudo apt-get install -y \
             build-essential \
             libsdl1.2-dev \
             libsdl-image1.2-dev \
@@ -57,7 +47,6 @@ jobs:
         run: |
           cd supertux_0-1-3
           make -f makefile/gcc_linux_x64.mk \
-            CXX=g++-14 \
             SRC_DIR=src \
             OBJ_DIR=../obj64 \
             BIN_DIR=../bin64
@@ -65,10 +54,6 @@ jobs:
       - name: Check Executable
         run: |
           file bin64/supertux
-
-      - name: Check GLIBC Requirements
-        run: |
-          objdump -T bin64/supertux | grep -o 'GLIBC_[0-9.]*' | sort -Vu || true
 
       - name: Copy Dependencies
         run: |
@@ -84,10 +69,7 @@ jobs:
           retention-days: 1
 
   build32:
-    runs-on: ubuntu-22.04
-
-    container:
-      image: ubuntu:20.04
+    runs-on: ubuntu-latest
 
     steps:
       - name: Download Repository
@@ -95,28 +77,20 @@ jobs:
 
       - name: Enable 32-Bit Architecture
         run: |
-          dpkg --add-architecture i386
-          apt-get update
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
 
-      - name: Install GCC 14
+      - name: Install GCC Multilib
         run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get install -y software-properties-common
-          add-apt-repository -y ppa:ubuntu-toolchain-r/test
-          apt-get update
-          apt-get install -y \
-            gcc-14 \
-            g++-14 \
-            gcc-14-multilib \
-            g++-14-multilib \
-            make
-          gcc-14 --version
-          g++-14 --version
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            gcc-multilib \
+            g++-multilib
 
       - name: Install Dependencies
         run: |
-          export DEBIAN_FRONTEND=noninteractive
-          apt-get install -y \
+          sudo apt-get install -y \
             build-essential \
             libsdl1.2-dev:i386 \
             libsdl-image1.2-dev:i386 \
@@ -132,7 +106,6 @@ jobs:
         run: |
           cd supertux_0-1-3
           make -f makefile/gcc_linux_x86.mk \
-            CXX=g++-14 \
             SRC_DIR=src \
             OBJ_DIR=../obj32 \
             BIN_DIR=../bin32
@@ -140,10 +113,6 @@ jobs:
       - name: Check Executable
         run: |
           file bin32/supertux
-
-      - name: Check GLIBC Requirements
-        run: |
-          objdump -T bin32/supertux | grep -o 'GLIBC_[0-9.]*' | sort -Vu || true
 
       - name: Copy Dependencies
         run: |
@@ -160,7 +129,7 @@ jobs:
 
   package:
     needs: [ build32, build64 ]
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
 
     steps:
       - name: Download Repository
