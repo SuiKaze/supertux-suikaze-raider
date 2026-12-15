@@ -7,7 +7,7 @@
 #--------------------------------------------------
 CXX = g++
 SYSROOT = /opt/sysroots/glibc-2.3.2
-CXXFLAGS = -m32 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++20
+CXXFLAGS = -m32 -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++26
 CXXFLAGS += --sysroot=$(SYSROOT)
 CXXMACROS = -DARCH_X86 -DOPTIMIZE
 CXXLIBS = -lSDL_image -lSDL_mixer -lz -lSDL -lGL
