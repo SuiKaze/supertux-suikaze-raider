@@ -4,6 +4,6 @@ export SUPERTUX_USER_DIR="$PWD/.supertux"
 if [ "$(uname -m)" = "x86_64" ]; then
   BIN_DIR="bin64"
 else
-  BIN_DIR="bin64arm"
+  BIN_DIR="binarm64"
 fi
 exec "./$BIN_DIR/supertux" "$@"
