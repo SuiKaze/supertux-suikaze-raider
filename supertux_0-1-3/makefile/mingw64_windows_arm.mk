@@ -5,8 +5,8 @@
 # Compiler: Mingw64 (14.0.0)
 # Platfom: Windows (ARM 64 Bits)
 #--------------------------------------------------
-CXX = aarch64-w64-mingw32-g++
-CXXFLAGS = -mwindows -municode -w -Os -s -static-libgcc -static-libstdc++ -std=c++26
+CXX = g++
+CXXFLAGS = -march=armv8-a -mwindows -municode -w -Os -s -static-libgcc -static-libstdc++ -std=c++26
 CXXMACROS = -DARCH_ARM64 -D_UNICODE -DOPTIMIZE
 CXXLIBS = -Wl,-Bstatic -Wl,--whole-archive -lwinpthread -Wl,--no-whole-archive -Wl,-Bdynamic
 CXXLIBS += -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL -lopengl32
