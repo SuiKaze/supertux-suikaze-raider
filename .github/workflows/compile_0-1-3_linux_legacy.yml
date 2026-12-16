@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: ubuntu:16.04
+      image: ubuntu:20.04
 
     steps:
       - name: Download Repository
@@ -85,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
 
     container:
-      image: ubuntu:16.04
+      image: ubuntu:20.04
 
     steps:
       - name: Download Repository

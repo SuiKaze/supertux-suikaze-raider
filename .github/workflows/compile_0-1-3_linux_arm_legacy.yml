@@ -101,6 +101,7 @@ jobs:
       - name: Install GCC 14
         run: |
           export DEBIAN_FRONTEND=noninteractive
+          apt-get update
           apt-get install -y software-properties-common
           add-apt-repository -y ppa:ubuntu-toolchain-r/test
           apt-get update
@@ -115,7 +116,8 @@ jobs:
         run: |
           export DEBIAN_FRONTEND=noninteractive
           apt-get install -y \
-            crossbuild-essential-armhf \
+            libc6-dev-armhf-cross \
+            linux-libc-dev-armhf-cross \
             libsdl1.2-dev:armhf \
             libsdl-image1.2-dev:armhf \
             libsdl-mixer1.2-dev:armhf \
