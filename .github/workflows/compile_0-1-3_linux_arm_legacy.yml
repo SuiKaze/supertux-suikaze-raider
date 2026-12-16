@@ -1,0 +1,236 @@
+#--------------------------------------------------
+# Game: SuperTux (0.1.3)
+# Additional Programming: Fernando D. S.
+# https://linktr.ee/suikazeraider
+# Platform: Linux (ARM 32 & 64 Bits)
+# Compiler: GCC
+#--------------------------------------------------
+
+name: SuperTux 0.1.3 - Linux ARM Build (Legacy)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+
+  build64:
+    runs-on: ubuntu-26.04-arm
+
+    container:
+      image: ubuntu:20.04
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Install GCC 14
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y software-properties-common
+          add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          apt-get update
+          apt-get install -y gcc-14-aarch64-linux-gnu g++-14-aarch64-linux-gnu make
+          aarch64-linux-gnu-gcc-14 --version
+          aarch64-linux-gnu-g++-14 --version
+
+      - name: Install Dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          dpkg --add-architecture arm64
+          apt-get update
+          apt-get install -y \
+            crossbuild-essential-arm64 \
+            libsdl1.2-dev:arm64 \
+            libsdl-image1.2-dev:arm64 \
+            libsdl-mixer1.2-dev:arm64 \
+            zlib1g-dev:arm64 \
+            libgl-dev:arm64
+
+      - name: Create Directories
+        run: |
+          mkdir -p binarm64 objarm64
+
+      - name: Compile 64-Bits
+        run: |
+          cd supertux_0-1-3
+          make -f makefile/gcc_linux_arm64.mk \
+            CXX=aarch64-linux-gnu-g++-14 \
+            SRC_DIR=src \
+            OBJ_DIR=../objarm64 \
+            BIN_DIR=../binarm64
+
+      - name: Check Executable
+        run: |
+          file binarm64/supertux
+
+      - name: Check GLIBC Requirements
+        run: |
+          aarch64-linux-gnu-objdump -T binarm64/supertux | grep -o 'GLIBC_[0-9.]*' | sort -Vu || true
+
+      - name: Copy Dependencies
+        run: |
+          cp -L external/clang_linux_arm64/lib/libSDL-1.2.so.0.11.4 binarm64/libSDL-1.2.so.0
+          cp -L external/clang_linux_arm64/lib/libSDL_image-1.2.so.0.8.4 binarm64/libSDL_image-1.2.so.0
+          cp -L external/clang_linux_arm64/lib/libSDL_mixer-1.2.so.0.12.0 binarm64/libSDL_mixer-1.2.so.0
+
+      - name: Upload 64-Bits
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-binarm64
+          path: binarm64/
+          retention-days: 1
+
+  build32:
+    runs-on: ubuntu-26.04-arm
+
+    container:
+      image: ubuntu:20.04
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Enable 32-Bit Architecture
+        run: |
+          dpkg --add-architecture armhf
+          apt-get update
+
+      - name: Install GCC 14
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y software-properties-common
+          add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          apt-get update
+          apt-get install -y \
+            gcc-14-arm-linux-gnueabihf \
+            g++-14-arm-linux-gnueabihf \
+            make
+          arm-linux-gnueabihf-gcc-14 --version
+          arm-linux-gnueabihf-g++-14 --version
+
+      - name: Install Dependencies
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get install -y \
+            crossbuild-essential-armhf \
+            libsdl1.2-dev:armhf \
+            libsdl-image1.2-dev:armhf \
+            libsdl-mixer1.2-dev:armhf \
+            zlib1g-dev:armhf \
+            libgl-dev:armhf
+
+      - name: Create Directories
+        run: |
+          mkdir -p binarmhf objarmhf
+
+      - name: Compile 32-Bits
+        run: |
+          cd supertux_0-1-3
+          make -f makefile/gcc_linux_armhf.mk \
+            CXX=arm-linux-gnueabihf-g++-14 \
+            SRC_DIR=src \
+            OBJ_DIR=../objarmhf \
+            BIN_DIR=../binarmhf
+
+      - name: Check Executable
+        run: |
+          file binarmhf/supertux
+
+      - name: Check GLIBC Requirements
+        run: |
+          arm-linux-gnueabihf-objdump -T binarmhf/supertux | grep -o 'GLIBC_[0-9.]*' | sort -Vu || true
+
+      - name: Copy Dependencies
+        run: |
+          cp -L external/clang_linux_armhf/lib/libSDL-1.2.so.0.11.4 binarmhf/libSDL-1.2.so.0
+          cp -L external/clang_linux_armhf/lib/libSDL_image-1.2.so.0.8.4 binarmhf/libSDL_image-1.2.so.0
+          cp -L external/clang_linux_armhf/lib/libSDL_mixer-1.2.so.0.12.0 binarmhf/libSDL_mixer-1.2.so.0
+
+      - name: Upload 32-Bits
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-binarmhf
+          path: binarmhf/
+          retention-days: 1
+
+  package:
+    needs: [ build32, build64 ]
+    runs-on: ubuntu-26.04-arm
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Install 7-Zip
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Create Directories
+        run: |
+          mkdir -p download/binarmhf download/binarm64
+
+      - name: Download 32-Bits
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-binarmhf
+          path: download/binarmhf
+
+      - name: Download 64-Bits
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-binarm64
+          path: download/binarm64
+
+      - name: Copy Directories & Files
+        run: |
+          cp -a supertux_0-1-3/data download/data
+          cp -a supertux_0-1-3/doc download/doc
+          cp -a supertux_0-1-3/linux/run_supertux_armhf.sh download/
+          cp -a supertux_0-1-3/linux/run_supertux_arm64.sh download/
+
+      - name: Set Permissions
+        run: |
+          chmod +x download/binarmhf/supertux
+          chmod +x download/binarmhf/libSDL-1.2.so.0
+          chmod +x download/binarmhf/libSDL_image-1.2.so.0
+          chmod +x download/binarmhf/libSDL_mixer-1.2.so.0
+          chmod +x download/binarm64/supertux
+          chmod +x download/binarm64/libSDL-1.2.so.0
+          chmod +x download/binarm64/libSDL_image-1.2.so.0
+          chmod +x download/binarm64/libSDL_mixer-1.2.so.0
+          chmod +x download/run_supertux_armhf.sh
+          chmod +x download/run_supertux_arm64.sh
+
+      - name: Compress Source Code
+        run: |
+          mkdir -p download/extras
+          cd supertux_0-1-3
+          zip -r ../download/extras/src.zip src makefile
+
+      - name: Create ZIP
+        run: |
+          cd download
+          zip -r ../supertux_0-1-3_linux_arm.zip .
+
+      - name: Create 7Z
+        run: |
+          cd download
+          7z a -t7z ../supertux_0-1-3_linux_arm.7z .
+
+      - name: Download ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_linux_arm_zip
+          path: supertux_0-1-3_linux_arm.zip
+          retention-days: 7
+
+      - name: Download 7Z
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_linux_arm_7z
+          path: supertux_0-1-3_linux_arm.7z
+          retention-days: 7

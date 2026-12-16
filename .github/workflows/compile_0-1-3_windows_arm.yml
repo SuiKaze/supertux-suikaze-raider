@@ -1,0 +1,205 @@
+#--------------------------------------------------
+# Game: SuperTux (0.1.3)
+# Additional Programming: Fernando D. S.
+# https://linktr.ee/suikazeraider
+# Platform: Windows (ARM 32 & 64 Bits)
+# Compiler: Mingw64 (SEH / DWARF)
+#--------------------------------------------------
+
+name: SuperTux 0.1.3 - Windows ARM Build
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+
+  build64:
+    runs-on: windows-11-arm
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Install Compiler
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            make
+
+      - name: Create Directories
+        shell: msys2 {0}
+        run: |
+          mkdir -p binarm64 objarm64
+
+      - name: Compile 64-Bits (SEH)
+        shell: msys2 {0}
+        run: |
+          export CPLUS_INCLUDE_PATH="../external/mingw64_windows_arm/include"
+          export LIBRARY_PATH="../external/mingw64_windows_arm/lib"
+          cd supertux_0-1-3
+          make -f makefile/mingw64_windows_arm.mk \
+            SRC_DIR=src \
+            OBJ_DIR=../objarm64 \
+            BIN_DIR=../binarm64
+
+      - name: Check Executable
+        shell: msys2 {0}
+        run: |
+          file binarm64/supertux.exe
+
+      - name: Upload 64-Bits
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-win64
+          path: binarm64/
+          retention-days: 1
+
+  build32:
+    runs-on: windows-11-arm
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Install Compiler
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW32
+          update: true
+          install: >-
+            mingw-w64-i686-gcc
+            make
+
+      - name: Create Directories
+        shell: msys2 {0}
+        run: |
+          mkdir -p binarmhf objarmhf
+
+      - name: Compile 32-Bits (DWARF)
+        shell: msys2 {0}
+        run: |
+          export CPLUS_INCLUDE_PATH="../external/mingw32_windows_arm/include"
+          export LIBRARY_PATH="../external/mingw32_windows_arm/lib"
+          cd supertux_0-1-3
+          make -f makefile/mingw32_windows_arm.mk \
+            SRC_DIR=src \
+            OBJ_DIR=../objarmhf \
+            BIN_DIR=../binarmhf
+
+      - name: Check Executable
+        shell: msys2 {0}
+        run: |
+          file binarmhf/supertux.exe
+
+      - name: Upload 32-Bits
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux-win32
+          path: binarmhf/
+          retention-days: 1
+
+  package:
+    needs: [ build32, build64 ]
+    runs-on: windows-11-arm
+
+    steps:
+      - name: Download Repository
+        uses: actions/checkout@v4
+
+      - name: Install 7-Zip
+        run: |
+          choco install 7zip -y
+
+      - name: Create Directories
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force download/binarmhf
+          New-Item -ItemType Directory -Force download/binarm64
+          New-Item -ItemType Directory -Force download/extras
+
+      - name: Download 32-Bits
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-win32
+          path: download/binarmhf
+
+      - name: Download 64-Bits
+        uses: actions/download-artifact@v4
+        with:
+          name: supertux-win64
+          path: download/binarm64
+
+      - name: Copy Directories & Files
+        shell: pwsh
+        run: |
+          Copy-Item -Recurse supertux_0-1-3/data download/data
+          Copy-Item -Recurse supertux_0-1-3/doc download/doc
+          Copy-Item supertux_0-1-3/windows/run_supertux_32.bat download/
+          Copy-Item supertux_0-1-3/windows/run_supertux_64.bat download/
+          Copy-Item external/mingw32_windows_arm/bin/libflac-8.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libjpeg-8.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libmikmod-2.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libogg-0.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libpng15-15.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libtiff-5.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libvorbis-0.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libvorbisfile-3.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libwebp-2.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/libwinpthread-1.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/sdl.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/sdl_image.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/sdl_mixer.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/smpeg.dll download/binarmhf/
+          Copy-Item external/mingw32_windows_arm/bin/zlib1.dll download/binarmhf/
+          Copy-Item external/mingw64_windows_arm/bin/libflac-8.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libjpeg-8.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libmikmod-2.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libogg-0.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libpng15-15.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libtiff-5.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libvorbis-0.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libvorbisfile-3.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libwebp-2.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/libwinpthread-1.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/sdl.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/sdl_image.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/sdl_mixer.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/smpeg.dll download/binarm64/
+          Copy-Item external/mingw64_windows_arm/bin/zlib1.dll download/binarm64/
+
+      - name: Compress Source Code
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path download/extras
+          Set-Location supertux_0-1-3
+          Compress-Archive -Path src, makefile -DestinationPath ../download/extras/src.zip -Force
+
+      - name: Create ZIP
+        shell: pwsh
+        run: |
+          Set-Location download
+          Compress-Archive -Path ./* -DestinationPath ../supertux_0-1-3_windows_arm.zip
+
+      - name: Create 7Z
+        run: |
+          Set-Location download
+          7z a -t7z ../supertux_0-1-3_windows_arm.7z ./*
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_windows_arm_zip
+          path: supertux_0-1-3_windows_arm.zip
+          retention-days: 7
+
+      - name: Upload 7Z
+        uses: actions/upload-artifact@v4
+        with:
+          name: supertux_0-1-3_windows_arm_7z
+          path: supertux_0-1-3_windows_arm.7z
+          retention-days: 7
