@@ -6,7 +6,7 @@
 # Platfom: Linux (ARM 32 Bits)
 #--------------------------------------------------
 CXX = g++
-CXXFLAGS = -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++2a
+CXXFLAGS = -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++26
 CXXMACROS = -DARCH_ARMHF -DOPTIMIZE
 CXXLIBS = -lSDL_image -lSDL_mixer -lz -lSDL -lGL
 LDFLAGS = -Wl,-rpath,'$$ORIGIN'
