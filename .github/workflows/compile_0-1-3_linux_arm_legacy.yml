@@ -93,7 +93,7 @@ jobs:
       - name: Download Repository
         uses: actions/checkout@v4
 
-      - name: Install GCC 14
+      - name: Install GCC
         run: |
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
@@ -101,13 +101,13 @@ jobs:
           add-apt-repository -y ppa:ubuntu-toolchain-r/test
           apt-get update
           apt-get install -y \
-            gcc-14-arm-linux-gnueabihf \
-            g++-14-arm-linux-gnueabihf \
+            gcc-arm-linux-gnueabihf \
+            g++-arm-linux-gnueabihf \
             binutils-arm-linux-gnueabihf \
             make
-          file /usr/bin/arm-linux-gnueabihf-gcc-14
-          arm-linux-gnueabihf-gcc-14 --version
-          arm-linux-gnueabihf-g++-14 --version
+          file /usr/bin/arm-linux-gnueabihf-gcc
+          arm-linux-gnueabihf-gcc --version
+          arm-linux-gnueabihf-g++ --version
 
       - name: Enable 32-Bit Architecture
         run: |
