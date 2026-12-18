@@ -25,10 +25,11 @@ jobs:
       - name: Install Compiler
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: CLANGARM64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
+            mingw-w64-clang-aarch64-clang
+            mingw-w64-clang-aarch64-lld
             make
 
       - name: Create Directories
@@ -88,10 +89,11 @@ jobs:
       - name: Install Compiler
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW32
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-i686-gcc
+            mingw-w64-ucrt-x86_64-clang
+            mingw-w64-ucrt-x86_64-llvm
             make
 
       - name: Create Directories

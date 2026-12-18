@@ -5,13 +5,13 @@
 # Compiler: Mingw64 (14.0.0)
 # Platfom: Windows (ARM 64 Bits)
 #--------------------------------------------------
-CXX = g++
+CXX = clang++
 CXXFLAGS = -march=armv8-a -mwindows -municode -w -Os -s -static-libgcc -static-libstdc++ -std=c++26
 CXXMACROS = -DARCH_ARM64 -D_UNICODE -DOPTIMIZE
 CXXLIBS = -Wl,-Bstatic -Wl,--whole-archive -lwinpthread -Wl,--no-whole-archive -Wl,-Bdynamic
 CXXLIBS += -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL -lopengl32
-WINDRES = aarch64-w64-mingw32-windres
-WINDRESFLAGS = -F pe-aarch64
+WINDRES = llvm-windres
+WINDRESFLAGS =
 
 SRC_DIR = ../src
 OBJ_DIR = ../obj
