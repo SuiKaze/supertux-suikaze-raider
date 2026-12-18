@@ -1,17 +1,34 @@
 
-name: Build SDL 1.2 Windows ARM32
+name: Build SDL 1.2 Extensions Windows ARM
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - '.github/workflows/build-sdl12-armhf.yml'
+      - '.github/workflows/build-sdl12-extensions.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: ARM64
+            target: aarch64-w64-mingw32
+            prefix: sdl-arm64
+
+          - arch: ARM32
+            target: armv7-w64-mingw32
+            prefix: sdl-arm32
+
+    env:
+      TARGET: ${{ matrix.target }}
+      PREFIX: ${{ github.workspace }}/${{ matrix.prefix }}
+
     steps:
+
       # --------------------------------------------------
       # Install dependencies
       # --------------------------------------------------
@@ -34,8 +51,6 @@ jobs:
 
           VERSION=$(echo "$RELEASE" | jq -r '.tag_name')
 
-          echo "LLVM-MinGW version: $VERSION"
-
           ASSET=$(echo "$RELEASE" | jq -r '
             [.assets[].name |
               select(test("-ucrt-ubuntu-[0-9.]+-x86_64\\.tar\\.xz$"))]
@@ -43,37 +58,32 @@ jobs:
           ')
 
           if [ -z "$ASSET" ]; then
-            echo "LLVM-MinGW Linux package not found."
-            echo "Available assets:"
+            echo "LLVM-MinGW package not found"
             echo "$RELEASE" | jq -r '.assets[].name'
             exit 1
           fi
 
           URL="https://github.com/mstorsjo/llvm-mingw/releases/download/$VERSION/$ASSET"
 
-          echo "Downloading: $URL"
-
           curl -fL --retry 3 "$URL" -o llvm-mingw.tar.xz
 
           mkdir llvm-mingw
-
           tar -xf llvm-mingw.tar.xz \
-            -C llvm-mingw \
-            --strip-components=1
+            -C llvm-mingw --strip-components=1
 
           echo "$GITHUB_WORKSPACE/llvm-mingw/bin" >> "$GITHUB_PATH"
 
       # --------------------------------------------------
       # Verify compiler
       # --------------------------------------------------
-      - name: Verify LLVM-MinGW
+      - name: Verify compiler
         run: |
-          armv7-w64-mingw32-clang --version
-          armv7-w64-mingw32-clang++ --version
-          armv7-w64-mingw32-ar --version
+          ${TARGET}-clang --version
+          ${TARGET}-clang++ --version
+          ${TARGET}-ar --version
 
       # --------------------------------------------------
-      # Checkout SDL 1.2
+      # Build SDL 1.2 dependency
       # --------------------------------------------------
       - name: Checkout SDL 1.2
         uses: actions/checkout@v4
@@ -82,78 +92,118 @@ jobs:
           ref: main
           path: SDL-1.2
 
-      # --------------------------------------------------
-      # Configure SDL
-      # --------------------------------------------------
-      - name: Configure SDL ARM32
+      - name: Build SDL 1.2
         working-directory: SDL-1.2
         shell: bash
         run: |
-          export TARGET=armv7-w64-mingw32
-
-          export CC=$TARGET-clang
-          export CXX=$TARGET-clang++
-          export AR=$TARGET-ar
-          export RANLIB=$TARGET-ranlib
-          export STRIP=$TARGET-strip
+          export CC=${TARGET}-clang
+          export CXX=${TARGET}-clang++
+          export AR=${TARGET}-ar
+          export RANLIB=${TARGET}-ranlib
+          export STRIP=${TARGET}-strip
 
           if [ ! -f configure ]; then
             autoreconf -fi
           fi
 
           ./configure \
-            --host=$TARGET \
-            --prefix="$GITHUB_WORKSPACE/sdl-arm32" \
+            --host=${TARGET} \
+            --prefix="${PREFIX}" \
             --enable-shared \
             --enable-static \
-            CFLAGS="-O2" \
-            LDFLAGS=""
+            CFLAGS="-O2"
 
-      # --------------------------------------------------
-      # Compile SDL
-      # --------------------------------------------------
-      - name: Compile SDL
-        working-directory: SDL-1.2
-        run: |
           make -j$(nproc)
-
-      # --------------------------------------------------
-      # Install SDL
-      # --------------------------------------------------
-      - name: Install SDL
-        working-directory: SDL-1.2
-        run: |
           make install
 
       # --------------------------------------------------
-      # Verify libraries
+      # Build SDL_image 1.2.12
       # --------------------------------------------------
-      - name: Verify ARM32 libraries
+      - name: Download SDL_image
+        run: |
+          curl -fL \
+            https://www.libsdl.org/projects/SDL_image/release/SDL_image-1.2.12.tar.gz \
+            -o SDL_image.tar.gz
+
+          tar -xzf SDL_image.tar.gz
+
+      - name: Compile SDL_image
+        working-directory: SDL_image-1.2.12
         shell: bash
         run: |
-          echo "=== SDL installation ==="
-          find sdl-arm32 -type f
+          export CC=${TARGET}-clang
+          export CXX=${TARGET}-clang++
+          export AR=${TARGET}-ar
+          export RANLIB=${TARGET}-ranlib
+          export STRIP=${TARGET}-strip
 
-          echo "=== Static and import libraries ==="
-          find sdl-arm32 -name "*.a"
+          export SDL_CONFIG="${PREFIX}/bin/sdl-config"
 
-          echo "=== DLL files ==="
-          find sdl-arm32 -iname "*.dll"
+          ./configure \
+            --host=${TARGET} \
+            --prefix="${PREFIX}/image" \
+            --enable-shared \
+            --enable-static \
+            SDL_CONFIG="${SDL_CONFIG}" \
+            CFLAGS="-O2"
 
-          echo "=== Architecture verification ==="
-
-          for f in $(find sdl-arm32 -iname "*.dll"); do
-            echo "Checking $f"
-            llvm-mingw/bin/llvm-readobj --file-headers "$f" | grep -E "Machine:"
-          done
+          make -j$(nproc)
+          make install
 
       # --------------------------------------------------
-      # Upload artifact
+      # Upload SDL_image
       # --------------------------------------------------
-      - name: Upload SDL ARM32
+      - name: Upload SDL_image
         uses: actions/upload-artifact@v4
         with:
-          name: SDL-1.2-Windows-ARM32
-          path: sdl-arm32/
+          name: SDL_image-1.2.12-Windows-${{ matrix.arch }}
+          path: |
+            ${{ env.PREFIX }}/image/
+          if-no-files-found: error
+          retention-days: 30
+
+      # --------------------------------------------------
+      # Build SDL_mixer 1.2.12
+      # --------------------------------------------------
+      - name: Download SDL_mixer
+        run: |
+          curl -fL \
+            https://www.libsdl.org/projects/SDL_mixer/release/SDL_mixer-1.2.12.tar.gz \
+            -o SDL_mixer.tar.gz
+
+          tar -xzf SDL_mixer.tar.gz
+
+      - name: Compile SDL_mixer
+        working-directory: SDL_mixer-1.2.12
+        shell: bash
+        run: |
+          export CC=${TARGET}-clang
+          export CXX=${TARGET}-clang++
+          export AR=${TARGET}-ar
+          export RANLIB=${TARGET}-ranlib
+          export STRIP=${TARGET}-strip
+
+          export SDL_CONFIG="${PREFIX}/bin/sdl-config"
+
+          ./configure \
+            --host=${TARGET} \
+            --prefix="${PREFIX}/mixer" \
+            --enable-shared \
+            --enable-static \
+            SDL_CONFIG="${SDL_CONFIG}" \
+            CFLAGS="-O2"
+
+          make -j$(nproc)
+          make install
+
+      # --------------------------------------------------
+      # Upload SDL_mixer
+      # --------------------------------------------------
+      - name: Upload SDL_mixer
+        uses: actions/upload-artifact@v4
+        with:
+          name: SDL_mixer-1.2.12-Windows-${{ matrix.arch }}
+          path: |
+            ${{ env.PREFIX }}/mixer/
           if-no-files-found: error
           retention-days: 30

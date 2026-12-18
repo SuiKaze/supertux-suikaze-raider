@@ -1,6 +1,6 @@
 # sdl pkg-config source file
 
-prefix=/home/runner/work/supertux-suikaze-raider/supertux-suikaze-raider/sdl-arm64
+prefix=/usr/arm64-w64-mingw32/sys-root/mingw
 exec_prefix=${prefix}
 libdir=${exec_prefix}/lib
 includedir=${prefix}/include
