@@ -98,7 +98,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y software-properties-common
-          add-apt-repository -y universe
+          add-apt-repository -y ppa:ubuntu-toolchain-r/test
           apt-get update
           apt-get install -y \
             gcc-14-arm-linux-gnueabihf \
