@@ -6,7 +6,7 @@
 # Compiler: GCC
 #--------------------------------------------------
 
-name: SuperTux 0.1.3 - Linux ARM Build (Legacy)
+name: SuperTux 0.1.3 - Linux ARM Build
 
 on:
   push:
