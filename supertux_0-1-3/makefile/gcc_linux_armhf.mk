@@ -5,7 +5,7 @@
 # Compiler: GCC
 # Platfom: Linux (ARM 32 Bits)
 #--------------------------------------------------
-CXX = g++
+CXX = arm-linux-gnueabihf-g++-14
 CXXFLAGS = -w -Os -s -static-libgcc -static-libstdc++ -std=gnu++2a
 CXXMACROS = -DARCH_ARMHF -DOPTIMIZE
 CXXLIBS = -lSDL_image -lSDL_mixer -lz -lSDL -lGL

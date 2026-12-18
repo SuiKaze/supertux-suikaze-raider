@@ -100,13 +100,13 @@ jobs:
           add-apt-repository -y ppa:ubuntu-toolchain-r/test
           apt-get update
           apt-get install -y \
-            gcc-arm-linux-gnueabihf \
-            g++-arm-linux-gnueabihf \
+            gcc-14-arm-linux-gnueabihf \
+            g++-14-arm-linux-gnueabihf \
             binutils-arm-linux-gnueabihf \
             make
-          file /usr/bin/arm-linux-gnueabihf-gcc
-          arm-linux-gnueabihf-gcc --version
-          arm-linux-gnueabihf-g++ --version
+          file /usr/bin/arm-linux-gnueabihf-gcc-14
+          arm-linux-gnueabihf-gcc-14 --version
+          arm-linux-gnueabihf-g++-14 --version
 
       - name: Enable 32-Bit Architecture
         run: |
