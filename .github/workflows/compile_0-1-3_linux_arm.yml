@@ -57,7 +57,7 @@ jobs:
         run: |
           cd supertux_0-1-3
           make -f makefile/gcc_linux_arm64.mk \
-            CXX=aarch64-linux-gnu-g++-114 \
+            CXX=aarch64-linux-gnu-g++-14 \
             SRC_DIR=src \
             OBJ_DIR=../objarm64 \
             BIN_DIR=../binarm64
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-26.04-arm
 
     container:
-      image: ubuntu:22.04
+      image: ubuntu:24.04
 
     steps:
       - name: Download Repository
