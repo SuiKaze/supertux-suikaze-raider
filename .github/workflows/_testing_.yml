@@ -51,6 +51,8 @@ jobs:
 
           VERSION=$(echo "$RELEASE" | jq -r '.tag_name')
 
+          echo "LLVM-MinGW version: $VERSION"
+
           ASSET=$(echo "$RELEASE" | jq -r '
             [.assets[].name |
               select(test("-ucrt-ubuntu-[0-9.]+-x86_64\\.tar\\.xz$"))]
@@ -65,9 +67,12 @@ jobs:
 
           URL="https://github.com/mstorsjo/llvm-mingw/releases/download/$VERSION/$ASSET"
 
+          echo "Downloading: $URL"
+
           curl -fL --retry 3 "$URL" -o llvm-mingw.tar.xz
 
           mkdir llvm-mingw
+
           tar -xf llvm-mingw.tar.xz \
             -C llvm-mingw --strip-components=1
 
@@ -83,7 +88,7 @@ jobs:
           ${TARGET}-ar --version
 
       # --------------------------------------------------
-      # Build SDL 1.2 dependency
+      # Checkout SDL 1.2
       # --------------------------------------------------
       - name: Checkout SDL 1.2
         uses: actions/checkout@v4
@@ -92,6 +97,9 @@ jobs:
           ref: main
           path: SDL-1.2
 
+      # --------------------------------------------------
+      # Build SDL 1.2 dependency
+      # --------------------------------------------------
       - name: Build SDL 1.2
         working-directory: SDL-1.2
         shell: bash
@@ -116,9 +124,10 @@ jobs:
           make -j$(nproc)
           make install
 
-      # --------------------------------------------------
-      # Build SDL_image 1.2.12
-      # --------------------------------------------------
+      # ==================================================
+      # SDL_image 1.2.12
+      # ==================================================
+
       - name: Download SDL_image
         run: |
           curl -fL \
@@ -127,6 +136,33 @@ jobs:
 
           tar -xzf SDL_image.tar.gz
 
+      # --------------------------------------------------
+      # Update SDL_image config.sub and config.guess
+      # --------------------------------------------------
+      - name: Update SDL_image config scripts
+        working-directory: SDL_image-1.2.12
+        shell: bash
+        run: |
+          curl -fL \
+            https://git.savannah.gnu.org/cgit/config.git/plain/config.sub \
+            -o /tmp/config.sub
+
+          curl -fL \
+            https://git.savannah.gnu.org/cgit/config.git/plain/config.guess \
+            -o /tmp/config.guess
+
+          find . -type f -name config.sub \
+            -exec cp /tmp/config.sub {} \;
+
+          find . -type f -name config.guess \
+            -exec cp /tmp/config.guess {} \;
+
+          find . -type f \( -name config.sub -o -name config.guess \) \
+            -exec chmod +x {} \;
+
+      # --------------------------------------------------
+      # Compile SDL_image
+      # --------------------------------------------------
       - name: Compile SDL_image
         working-directory: SDL_image-1.2.12
         shell: bash
@@ -157,14 +193,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SDL_image-1.2.12-Windows-${{ matrix.arch }}
-          path: |
-            ${{ env.PREFIX }}/image/
+          path: ${{ env.PREFIX }}/image/
           if-no-files-found: error
           retention-days: 30
 
-      # --------------------------------------------------
-      # Build SDL_mixer 1.2.12
-      # --------------------------------------------------
+      # ==================================================
+      # SDL_mixer 1.2.12
+      # ==================================================
+
       - name: Download SDL_mixer
         run: |
           curl -fL \
@@ -173,6 +209,33 @@ jobs:
 
           tar -xzf SDL_mixer.tar.gz
 
+      # --------------------------------------------------
+      # Update SDL_mixer config.sub and config.guess
+      # --------------------------------------------------
+      - name: Update SDL_mixer config scripts
+        working-directory: SDL_mixer-1.2.12
+        shell: bash
+        run: |
+          curl -fL \
+            https://git.savannah.gnu.org/cgit/config.git/plain/config.sub \
+            -o /tmp/config.sub
+
+          curl -fL \
+            https://git.savannah.gnu.org/cgit/config.git/plain/config.guess \
+            -o /tmp/config.guess
+
+          find . -type f -name config.sub \
+            -exec cp /tmp/config.sub {} \;
+
+          find . -type f -name config.guess \
+            -exec cp /tmp/config.guess {} \;
+
+          find . -type f \( -name config.sub -o -name config.guess \) \
+            -exec chmod +x {} \;
+
+      # --------------------------------------------------
+      # Compile SDL_mixer
+      # --------------------------------------------------
       - name: Compile SDL_mixer
         working-directory: SDL_mixer-1.2.12
         shell: bash
@@ -203,7 +266,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SDL_mixer-1.2.12-Windows-${{ matrix.arch }}
-          path: |
-            ${{ env.PREFIX }}/mixer/
+          path: ${{ env.PREFIX }}/mixer/
           if-no-files-found: error
           retention-days: 30
