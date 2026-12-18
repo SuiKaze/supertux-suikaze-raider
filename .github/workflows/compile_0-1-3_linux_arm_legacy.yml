@@ -192,8 +192,8 @@ jobs:
         run: |
           cp -a supertux_0-1-3/data download/data
           cp -a supertux_0-1-3/doc download/doc
-          cp -a supertux_0-1-3/linux/run_supertux_armhf.sh download/
-          cp -a supertux_0-1-3/linux/run_supertux_arm64.sh download/
+          cp -a supertux_0-1-3/linux/run_supertux_32.sh download/
+          cp -a supertux_0-1-3/linux/run_supertux_64.sh download/
 
       - name: Set Permissions
         run: |
@@ -205,8 +205,8 @@ jobs:
           chmod +x download/binarm64/libSDL-1.2.so.0
           chmod +x download/binarm64/libSDL_image-1.2.so.0
           chmod +x download/binarm64/libSDL_mixer-1.2.so.0
-          chmod +x download/run_supertux_armhf.sh
-          chmod +x download/run_supertux_arm64.sh
+          chmod +x download/run_supertux_32.sh
+          chmod +x download/run_supertux_64.sh
 
       - name: Compress Source Code
         run: |
