@@ -1,11 +1,11 @@
 
-name: Build SDL 1.2 Windows ARM64
+name: Build SDL 1.2 Windows ARM32
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - '.github/workflows/build-sdl12-arm64.yml'
+      - '.github/workflows/build-sdl12-armhf.yml'
 
 jobs:
   build:
@@ -26,7 +26,6 @@ jobs:
       # --------------------------------------------------
       # Download LLVM-MinGW
       # --------------------------------------------------
-
       - name: Download LLVM-MinGW
         shell: bash
         run: |
@@ -64,15 +63,14 @@ jobs:
 
           echo "$GITHUB_WORKSPACE/llvm-mingw/bin" >> "$GITHUB_PATH"
 
-
       # --------------------------------------------------
       # Verify compiler
       # --------------------------------------------------
       - name: Verify LLVM-MinGW
         run: |
-          aarch64-w64-mingw32-clang --version
-          aarch64-w64-mingw32-clang++ --version
-          aarch64-w64-mingw32-ar --version
+          armv7-w64-mingw32-clang --version
+          armv7-w64-mingw32-clang++ --version
+          armv7-w64-mingw32-ar --version
 
       # --------------------------------------------------
       # Checkout SDL 1.2
@@ -87,11 +85,11 @@ jobs:
       # --------------------------------------------------
       # Configure SDL
       # --------------------------------------------------
-      - name: Configure SDL ARM64
+      - name: Configure SDL ARM32
         working-directory: SDL-1.2
         shell: bash
         run: |
-          export TARGET=aarch64-w64-mingw32
+          export TARGET=armv7-w64-mingw32
 
           export CC=$TARGET-clang
           export CXX=$TARGET-clang++
@@ -105,7 +103,7 @@ jobs:
 
           ./configure \
             --host=$TARGET \
-            --prefix="$GITHUB_WORKSPACE/sdl-arm64" \
+            --prefix="$GITHUB_WORKSPACE/sdl-arm32" \
             --enable-shared \
             --enable-static \
             CFLAGS="-O2" \
@@ -130,21 +128,21 @@ jobs:
       # --------------------------------------------------
       # Verify libraries
       # --------------------------------------------------
-      - name: Verify ARM64 libraries
+      - name: Verify ARM32 libraries
         shell: bash
         run: |
           echo "=== SDL installation ==="
-          find sdl-arm64 -type f
+          find sdl-arm32 -type f
 
           echo "=== Static and import libraries ==="
-          find sdl-arm64 -name "*.a"
+          find sdl-arm32 -name "*.a"
 
           echo "=== DLL files ==="
-          find sdl-arm64 -iname "*.dll"
+          find sdl-arm32 -iname "*.dll"
 
           echo "=== Architecture verification ==="
 
-          for f in $(find sdl-arm64 -iname "*.dll"); do
+          for f in $(find sdl-arm32 -iname "*.dll"); do
             echo "Checking $f"
             llvm-mingw/bin/llvm-readobj --file-headers "$f" | grep -E "Machine:"
           done
@@ -152,10 +150,10 @@ jobs:
       # --------------------------------------------------
       # Upload artifact
       # --------------------------------------------------
-      - name: Upload SDL ARM64
+      - name: Upload SDL ARM32
         uses: actions/upload-artifact@v4
         with:
-          name: SDL-1.2-Windows-ARM64
-          path: sdl-arm64/
+          name: SDL-1.2-Windows-ARM32
+          path: sdl-arm32/
           if-no-files-found: error
           retention-days: 30
