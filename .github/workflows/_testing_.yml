@@ -1,0 +1,101 @@
+
+name: Build SDL 1.2 Windows ARM64
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-sdl12-arm64.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git curl jq xz-utils \
+            make autoconf automake libtool \
+            pkg-config
+
+      - name: Download LLVM-MinGW
+        shell: bash
+        run: |
+          URL=$(curl -fsSL \
+            https://api.github.com/repos/mstorsjo/llvm-mingw/releases/latest \
+            | jq -r '.assets[] |
+              select(.name | test("ubuntu-20.04-x86_64.tar.xz$")) |
+              .browser_download_url' | head -n 1)
+
+          if [ -z "$URL" ]; then
+            echo "LLVM-MinGW release not found"
+            exit 1
+          fi
+
+          curl -L "$URL" -o llvm-mingw.tar.xz
+          mkdir llvm-mingw
+          tar -xf llvm-mingw.tar.xz \
+            -C llvm-mingw --strip-components=1
+
+          echo "$GITHUB_WORKSPACE/llvm-mingw/bin" >> "$GITHUB_PATH"
+
+      - name: Checkout SDL 1.2
+        uses: actions/checkout@v4
+        with:
+          repository: libsdl-org/SDL-1.2
+          ref: main
+          path: SDL-1.2
+
+      - name: Configure SDL ARM64
+        working-directory: SDL-1.2
+        shell: bash
+        run: |
+          export TARGET=aarch64-w64-mingw32
+
+          export CC=$TARGET-clang
+          export CXX=$TARGET-clang++
+          export AR=$TARGET-ar
+          export RANLIB=$TARGET-ranlib
+          export STRIP=$TARGET-strip
+
+          if [ ! -f configure ]; then
+            autoreconf -fi
+          fi
+
+          ./configure \
+            --host=$TARGET \
+            --prefix="$GITHUB_WORKSPACE/sdl-arm64" \
+            --enable-shared \
+            --enable-static \
+            CFLAGS="-O2" \
+            LDFLAGS=""
+
+      - name: Compile SDL
+        working-directory: SDL-1.2
+        run: |
+          make -j$(nproc)
+
+      - name: Install SDL
+        working-directory: SDL-1.2
+        run: |
+          make install
+
+      - name: Verify ARM64 libraries
+        run: |
+          find sdl-arm64 -type f
+
+          echo "=== Static and import libraries ==="
+          find sdl-arm64 -name "*.a"
+
+          echo "=== DLL files ==="
+          find sdl-arm64 -iname "*.dll"
+
+      - name: Upload SDL ARM64
+        uses: actions/upload-artifact@v4
+        with:
+          name: SDL-1.2-Windows-ARM64
+          path: sdl-arm64/
+          if-no-files-found: error
+          retention-days: 30
