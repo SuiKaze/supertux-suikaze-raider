@@ -26,19 +26,31 @@ jobs:
       # --------------------------------------------------
       # Download LLVM-MinGW
       # --------------------------------------------------
+
       - name: Download LLVM-MinGW
         shell: bash
         run: |
-          URL=$(curl -fsSL \
-            https://api.github.com/repos/mstorsjo/llvm-mingw/releases/latest \
-            | jq -r '.assets[] |
-              select(.name | test("-ucrt-ubuntu-24\\.04-x86_64\\.tar\\.xz$")) |
-              .browser_download_url' | head -n 1)
+          RELEASE=$(curl -fsSL \
+            https://api.github.com/repos/mstorsjo/llvm-mingw/releases/latest)
 
-          if [ -z "$URL" ]; then
-            echo "LLVM-MinGW Ubuntu 24.04 package not found"
+          VERSION=$(echo "$RELEASE" | jq -r '.tag_name')
+
+          echo "LLVM-MinGW version: $VERSION"
+
+          ASSET=$(echo "$RELEASE" | jq -r '
+            [.assets[].name |
+              select(test("-ucrt-ubuntu-[0-9.]+-x86_64\\.tar\\.xz$"))]
+            | first // empty
+          ')
+
+          if [ -z "$ASSET" ]; then
+            echo "LLVM-MinGW Linux package not found."
+            echo "Available assets:"
+            echo "$RELEASE" | jq -r '.assets[].name'
             exit 1
           fi
+
+          URL="https://github.com/mstorsjo/llvm-mingw/releases/download/$VERSION/$ASSET"
 
           echo "Downloading: $URL"
 
@@ -51,6 +63,7 @@ jobs:
             --strip-components=1
 
           echo "$GITHUB_WORKSPACE/llvm-mingw/bin" >> "$GITHUB_PATH"
+
 
       # --------------------------------------------------
       # Verify compiler
