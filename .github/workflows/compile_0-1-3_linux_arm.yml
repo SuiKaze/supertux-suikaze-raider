@@ -92,7 +92,7 @@ jobs:
       - name: Download Repository
         uses: actions/checkout@v4
 
-      - name: Install GCC
+      - name: Install GCC 14
         run: |
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
