@@ -37,17 +37,10 @@ jobs:
         run: |
           mkdir -p binarm64 objarm64
 
-      - name: Remove duplicate SDL VERSIONINFO
-        shell: bash
+      - name: Remove SDL version.o
+        shell: msys2 {0}
         run: |
-          for LIB in \
-            external/mingw64_windows_arm64/lib/libSDL.a
-          do
-            if [ -f "$LIB" ]; then
-              llvm-ar d "$LIB" version.o
-              llvm-ar t "$LIB" | grep -i version || true
-            fi
-          done
+          llvm-ar d external/mingw64_windows_arm64/lib/libSDL.a version.o
 
       - name: Compile 64-Bits (SEH)
         shell: msys2 {0}
@@ -102,17 +95,10 @@ jobs:
         run: |
           mkdir -p binarmhf objarmhf
 
-      - name: Remove duplicate SDL VERSIONINFO
-        shell: bash
+      - name: Remove SDL version.o
+        shell: msys2 {0}
         run: |
-          for LIB in \
-            external/mingw32_windows_armhf/lib/libSDL.a
-          do
-            if [ -f "$LIB" ]; then
-              llvm-ar d "$LIB" version.o
-              llvm-ar t "$LIB" | grep -i version || true
-            fi
-          done
+          llvm-ar d external/mingw64_windows_armhf/lib/libSDL.a version.o
 
       - name: Compile 32-Bits (DWARF)
         shell: msys2 {0}
