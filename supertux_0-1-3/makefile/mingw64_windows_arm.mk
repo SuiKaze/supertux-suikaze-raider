@@ -7,7 +7,7 @@
 #--------------------------------------------------
 CXX = clang++
 CXXFLAGS = -march=armv8-a -mwindows -municode -w -Os -s -static-libgcc -static-libstdc++ -std=c++26
-CXXFLAGS += -Wno-register
+CXXFLAGS += -Wno-register -Wl,-fuse-ld=ld
 CXXMACROS = -DARCH_ARM64 -D_UNICODE -DOPTIMIZE
 CXXLIBS = -Wl,-Bstatic -Wl,--whole-archive -lwinpthread -Wl,--no-whole-archive -Wl,-Bdynamic
 CXXLIBS += -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL -lopengl32
