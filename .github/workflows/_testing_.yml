@@ -18,13 +18,11 @@ jobs:
           - arch: ARM64
             target: aarch64-w64-mingw32
             processor: aarch64
-            rc_format: pe-aarch64-little
             prefix: zlib-arm64
 
           - arch: ARM32
             target: armv7-w64-mingw32
             processor: armv7
-            rc_format: pe-arm-wince-little
             prefix: zlib-arm32
 
     env:
@@ -109,20 +107,6 @@ jobs:
         run: |
           export CC=${TARGET}-clang
 
-          # Locate Windows resource compiler
-          if command -v ${TARGET}-windres >/dev/null 2>&1; then
-            RC=${TARGET}-windres
-            RC_FLAGS=""
-          elif command -v llvm-windres >/dev/null 2>&1; then
-            RC=llvm-windres
-            RC_FLAGS="-F ${{ matrix.rc_format }}"
-          else
-            echo "Windows resource compiler not found"
-            exit 1
-          fi
-
-          echo "Resource compiler: $RC"
-
           mkdir build
 
           cmake -S . -B build \
@@ -130,8 +114,8 @@ jobs:
             -DCMAKE_SYSTEM_NAME=Windows \
             -DCMAKE_SYSTEM_PROCESSOR=${{ matrix.processor }} \
             -DCMAKE_C_COMPILER=${CC} \
-            -DCMAKE_RC_COMPILER=${RC} \
-            -DCMAKE_RC_FLAGS="${RC_FLAGS}" \
+            -DCMAKE_AR=${TARGET}-ar \
+            -DCMAKE_RANLIB=${TARGET}-ranlib \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
             -DBUILD_SHARED_LIBS=ON \
@@ -154,7 +138,7 @@ jobs:
           cmake --install build
 
       # --------------------------------------------------
-      # Prepare libraries
+      # Prepare and normalize libraries
       # --------------------------------------------------
       - name: Prepare zlib libraries
         shell: bash
@@ -162,11 +146,13 @@ jobs:
           echo "=== Installed files ==="
           find "${PREFIX}" -type f
 
-          echo "=== Locate static library ==="
+          mkdir -p "${PREFIX}/lib"
+          mkdir -p "${PREFIX}/bin"
 
+          # Static library
           STATIC_LIB=$(find "${PREFIX}/lib" \
             -maxdepth 1 -type f \
-            -name '*zlibstatic*.a' \
+            -name 'libzlibstatic.a' \
             -print -quit)
 
           if [ -z "$STATIC_LIB" ]; then
@@ -176,41 +162,50 @@ jobs:
 
           mv "$STATIC_LIB" "${PREFIX}/lib/libz.a"
 
-          echo "=== Locate import library ==="
-
+          # Import library
           IMPORT_LIB=$(find "${PREFIX}/lib" \
             -maxdepth 1 -type f \
-            -name '*.dll.a' \
+            -name 'libzlib.dll.a' \
             -print -quit)
 
           if [ -z "$IMPORT_LIB" ]; then
             echo "Import library not found"
-            find "${PREFIX}/lib" -type f
             exit 1
           fi
 
           mv "$IMPORT_LIB" "${PREFIX}/lib/libz.dll.a"
 
-          echo "=== Verify DLL ==="
-
+          # Dynamic library
           DLL=$(find "${PREFIX}/bin" \
             -maxdepth 1 -type f \
-            -iname 'zlib1.dll' \
+            -name 'libzlib1.dll' \
             -print -quit)
 
           if [ -z "$DLL" ]; then
-            echo "zlib1.dll not found"
-            find "${PREFIX}" -type f
+            echo "DLL not found"
             exit 1
           fi
 
-          # Verify architecture
-          llvm-mingw/bin/llvm-readobj \
-            --file-headers "$DLL" | grep -E "Machine:"
+          mv "$DLL" "${PREFIX}/bin/zlib1.dll"
 
+          # Verify architecture
+          echo "=== Architecture verification ==="
+
+          llvm-mingw/bin/llvm-readobj \
+            --file-headers "${PREFIX}/bin/zlib1.dll" \
+            | grep -E "Machine:"
+
+          # Verify all expected files
           echo "=== Final libraries ==="
+
           ls -lh "${PREFIX}/lib"
           ls -lh "${PREFIX}/bin"
+
+          test -f "${PREFIX}/lib/libz.a"
+          test -f "${PREFIX}/lib/libz.dll.a"
+          test -f "${PREFIX}/bin/zlib1.dll"
+
+          echo "ZLIB compilation successful!"
 
       # --------------------------------------------------
       # Upload artifact
