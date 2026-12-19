@@ -61,10 +61,11 @@ jobs:
       - name: Copy Dependencies
         shell: pwsh
         run: |
-          Copy-Item /external/mingw64_windows_arm64/bin/sdl.dll download/binarm64/
-          Copy-Item /external/mingw64_windows_arm64/bin/sdl_image.dll download/binarm64/
-          Copy-Item /external/mingw64_windows_arm64/bin/sdl_mixer.dll download/binarm64/
-          Copy-Item /external/mingw64_windows_arm64/bin/zlib1.dll download/binarm64/
+          New-Item -ItemType Directory -Force binarm64
+          Copy-Item external/mingw64_windows_arm64/bin/sdl.dll binarm64/
+          Copy-Item external/mingw64_windows_arm64/bin/sdl_image.dll binarm64/
+          Copy-Item external/mingw64_windows_arm64/bin/sdl_mixer.dll binarm64/
+          Copy-Item external/mingw64_windows_arm64/bin/zlib1.dll binarm64/
 
       - name: Upload 64-Bits
         uses: actions/upload-artifact@v4
@@ -119,10 +120,11 @@ jobs:
       - name: Copy Dependencies
         shell: pwsh
         run: |
-          Copy-Item /external/mingw32_windows_armhf/bin/sdl.dll download/binarmhf/
-          Copy-Item /external/mingw32_windows_armhf/bin/sdl_image.dll download/binarmhf/
-          Copy-Item /external/mingw32_windows_armhf/bin/sdl_mixer.dll download/binarmhf/
-          Copy-Item /external/mingw32_windows_armhf/bin/zlib1.dll download/binarmhf/
+          New-Item -ItemType Directory -Force binarmhf
+          Copy-Item external/mingw64_windows_armhf/bin/sdl.dll binarmhf/
+          Copy-Item external/mingw64_windows_armhf/bin/sdl_image.dll binarmhf/
+          Copy-Item external/mingw64_windows_armhf/bin/sdl_mixer.dll binarmhf/
+          Copy-Item external/mingw64_windows_armhf/bin/zlib1.dll binarmhf/
 
       - name: Upload 32-Bits
         uses: actions/upload-artifact@v4
