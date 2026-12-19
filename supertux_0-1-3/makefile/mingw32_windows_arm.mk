@@ -7,10 +7,9 @@
 #--------------------------------------------------
 CXX = clang++
 CXXFLAGS = -march=armv7-a -mfloat-abi=hard -mwindows -municode -w -Os -s -static-libgcc -static-libstdc++ -std=c++26
-CXXFLAGS += -Wno-register -Wl,--allow-multiple-definition
+CXXFLAGS += -Wno-register
 CXXMACROS = -DARCH_ARMHF -D_UNICODE -DOPTIMIZE
-CXXLIBS = -Wl,-Bstatic -Wl,--whole-archive -lwinpthread -Wl,--no-whole-archive -Wl,-Bdynamic
-CXXLIBS += -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL -lopengl32
+CXXLIBS = -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL -lopengl32
 WINDRES = llvm-windres
 WINDRESFLAGS =
 
