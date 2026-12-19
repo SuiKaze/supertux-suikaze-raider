@@ -46,7 +46,7 @@ jobs:
       - name: Download LLVM-MinGW
         shell: bash
         run: |
-          RELEASE=$(curl -fsSL \
+          RELEASE=$(curl -fsSL --retry 5 --retry-all-errors \
             https://api.github.com/repos/mstorsjo/llvm-mingw/releases/latest)
 
           VERSION=$(echo "$RELEASE" | jq -r '.tag_name')
@@ -69,7 +69,8 @@ jobs:
 
           echo "Downloading: $URL"
 
-          curl -fL --retry 3 "$URL" -o llvm-mingw.tar.xz
+          curl -fL --retry 5 --retry-all-errors \
+            --retry-delay 3 "$URL" -o llvm-mingw.tar.xz
 
           mkdir llvm-mingw
 
@@ -86,6 +87,29 @@ jobs:
           ${TARGET}-clang --version
           ${TARGET}-clang++ --version
           ${TARGET}-ar --version
+
+      # --------------------------------------------------
+      # Download modern Autotools config scripts
+      # --------------------------------------------------
+      - name: Download config scripts
+        shell: bash
+        run: |
+          mkdir -p config-scripts
+
+          curl -fL --retry 5 --retry-all-errors \
+            https://raw.githubusercontent.com/gcc-mirror/gcc/master/config.sub \
+            -o config-scripts/config.sub
+
+          curl -fL --retry 5 --retry-all-errors \
+            https://raw.githubusercontent.com/gcc-mirror/gcc/master/config.guess \
+            -o config-scripts/config.guess
+
+          chmod +x config-scripts/config.sub
+          chmod +x config-scripts/config.guess
+
+          # Verify ARM64 and ARM32 targets
+          ./config-scripts/config.sub aarch64-w64-mingw32
+          ./config-scripts/config.sub armv7-w64-mingw32
 
       # --------------------------------------------------
       # Checkout SDL 1.2
@@ -129,33 +153,28 @@ jobs:
       # ==================================================
 
       - name: Download SDL_image
+        shell: bash
         run: |
-          curl -fL \
-            https://www.libsdl.org/projects/SDL_image/release/SDL_image-1.2.12.tar.gz \
-            -o SDL_image.tar.gz
+          URL="https://www.libsdl.org/projects/SDL_image/release/SDL_image-1.2.12.tar.gz"
 
+          curl -fL --retry 5 --retry-all-errors \
+            --retry-delay 3 "$URL" -o SDL_image.tar.gz
+
+          tar -tzf SDL_image.tar.gz >/dev/null
           tar -xzf SDL_image.tar.gz
 
       # --------------------------------------------------
-      # Update SDL_image config.sub and config.guess
+      # Update SDL_image config scripts
       # --------------------------------------------------
       - name: Update SDL_image config scripts
         working-directory: SDL_image-1.2.12
         shell: bash
         run: |
-          curl -fL \
-            https://git.savannah.gnu.org/cgit/config.git/plain/config.sub \
-            -o /tmp/config.sub
-
-          curl -fL \
-            https://git.savannah.gnu.org/cgit/config.git/plain/config.guess \
-            -o /tmp/config.guess
-
           find . -type f -name config.sub \
-            -exec cp /tmp/config.sub {} \;
+            -exec cp "$GITHUB_WORKSPACE/config-scripts/config.sub" {} \;
 
           find . -type f -name config.guess \
-            -exec cp /tmp/config.guess {} \;
+            -exec cp "$GITHUB_WORKSPACE/config-scripts/config.guess" {} \;
 
           find . -type f \( -name config.sub -o -name config.guess \) \
             -exec chmod +x {} \;
@@ -202,33 +221,51 @@ jobs:
       # ==================================================
 
       - name: Download SDL_mixer
+        shell: bash
         run: |
-          curl -fL \
-            https://www.libsdl.org/projects/SDL_mixer/release/SDL_mixer-1.2.12.tar.gz \
-            -o SDL_mixer.tar.gz
+          FILE="SDL_mixer-1.2.12.tar.gz"
 
-          tar -xzf SDL_mixer.tar.gz
+          # Official SDL server
+          URL="https://www.libsdl.org/projects/SDL_mixer/release/$FILE"
+
+          echo "Trying official SDL server..."
+
+          if curl -fL --retry 5 --retry-all-errors \
+              --retry-delay 3 "$URL" -o "$FILE"; then
+            echo "Official download successful."
+          else
+            echo "Official server failed. Trying mirror..."
+
+            rm -f "$FILE"
+
+            # Void Linux source mirror
+            MIRROR="https://sources.voidlinux.org/SDL_mixer-1.2.12/$FILE"
+
+            curl -fL --retry 5 --retry-all-errors \
+              --retry-delay 3 "$MIRROR" -o "$FILE"
+          fi
+
+          # Verify archive
+          echo "Verifying SDL_mixer archive..."
+
+          echo "1644308279a975799049e4826af2cfc787cad2abb11aa14562e402521f86992a  $FILE" \
+            | sha256sum -c -
+
+          tar -tzf "$FILE" >/dev/null
+          tar -xzf "$FILE"
 
       # --------------------------------------------------
-      # Update SDL_mixer config.sub and config.guess
+      # Update SDL_mixer config scripts
       # --------------------------------------------------
       - name: Update SDL_mixer config scripts
         working-directory: SDL_mixer-1.2.12
         shell: bash
         run: |
-          curl -fL \
-            https://git.savannah.gnu.org/cgit/config.git/plain/config.sub \
-            -o /tmp/config.sub
-
-          curl -fL \
-            https://git.savannah.gnu.org/cgit/config.git/plain/config.guess \
-            -o /tmp/config.guess
-
           find . -type f -name config.sub \
-            -exec cp /tmp/config.sub {} \;
+            -exec cp "$GITHUB_WORKSPACE/config-scripts/config.sub" {} \;
 
           find . -type f -name config.guess \
-            -exec cp /tmp/config.guess {} \;
+            -exec cp "$GITHUB_WORKSPACE/config-scripts/config.guess" {} \;
 
           find . -type f \( -name config.sub -o -name config.guess \) \
             -exec chmod +x {} \;
