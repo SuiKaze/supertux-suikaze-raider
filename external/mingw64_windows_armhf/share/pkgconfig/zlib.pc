@@ -1,0 +1,13 @@
+prefix=/usr/arm-w64-mingw32/sys-root/mingw/zlib-arm32
+exec_prefix=/usr/arm-w64-mingw32/sys-root/mingw/zlib-arm32
+libdir=/usr/arm-w64-mingw32/sys-root/mingw/zlib-arm32/lib
+sharedlibdir=/usr/arm-w64-mingw32/sys-root/mingw/zlib-arm32/lib
+includedir=/usr/arm-w64-mingw32/sys-root/mingw/zlib-arm32/include
+
+Name: zlib
+Description: zlib compression library
+Version: 1.3.1
+
+Requires:
+Libs: -L${libdir} -L${sharedlibdir} -lz
+Cflags: -I${includedir}
