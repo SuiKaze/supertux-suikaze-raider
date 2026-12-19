@@ -81,12 +81,30 @@ jobs:
           echo "$GITHUB_WORKSPACE/llvm-mingw/bin" >> "$GITHUB_PATH"
 
       # --------------------------------------------------
-      # Verify compiler
+      # Verify compiler and tools
       # --------------------------------------------------
       - name: Verify compiler
+        shell: bash
         run: |
-          ${TARGET}-clang --version
-          ${TARGET}-ar --version
+          echo "=== LLVM-MinGW ==="
+
+          clang=$(command -v ${TARGET}-clang)
+          ar=$(command -v ${TARGET}-ar)
+          ranlib=$(command -v ${TARGET}-ranlib)
+
+          echo "CC: $clang"
+          echo "AR: $ar"
+          echo "RANLIB: $ranlib"
+
+          test -x "$clang"
+          test -x "$ar"
+          test -x "$ranlib"
+
+          "$clang" --version
+          "$ar" --version
+          "$ranlib" --version
+
+          echo "=== Toolchain verified ==="
 
       # --------------------------------------------------
       # Checkout zlib 1.3.1
@@ -105,17 +123,32 @@ jobs:
         working-directory: zlib
         shell: bash
         run: |
-          export CC=${TARGET}-clang
+          export PATH="$GITHUB_WORKSPACE/llvm-mingw/bin:$PATH"
 
-          mkdir build
+          # Absolute compiler paths
+          CC_PATH=$(command -v ${TARGET}-clang)
+          AR_PATH=$(command -v ${TARGET}-ar)
+          RANLIB_PATH=$(command -v ${TARGET}-ranlib)
+
+          echo "=== Compiler configuration ==="
+          echo "CC: $CC_PATH"
+          echo "AR: $AR_PATH"
+          echo "RANLIB: $RANLIB_PATH"
+
+          # Verify tools
+          test -x "$CC_PATH"
+          test -x "$AR_PATH"
+          test -x "$RANLIB_PATH"
+
+          mkdir -p build
 
           cmake -S . -B build \
             -G Ninja \
             -DCMAKE_SYSTEM_NAME=Windows \
             -DCMAKE_SYSTEM_PROCESSOR=${{ matrix.processor }} \
-            -DCMAKE_C_COMPILER=${CC} \
-            -DCMAKE_AR=${TARGET}-ar \
-            -DCMAKE_RANLIB=${TARGET}-ranlib \
+            -DCMAKE_C_COMPILER="$CC_PATH" \
+            -DCMAKE_AR="$AR_PATH" \
+            -DCMAKE_RANLIB="$RANLIB_PATH" \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
             -DBUILD_SHARED_LIBS=ON \
@@ -126,8 +159,12 @@ jobs:
       # --------------------------------------------------
       - name: Compile zlib
         working-directory: zlib
+        shell: bash
         run: |
-          cmake --build build --parallel $(nproc)
+          export PATH="$GITHUB_WORKSPACE/llvm-mingw/bin:$PATH"
+
+          cmake --build build \
+            --parallel $(nproc)
 
       # --------------------------------------------------
       # Install zlib
@@ -195,7 +232,7 @@ jobs:
             --file-headers "${PREFIX}/bin/zlib1.dll" \
             | grep -E "Machine:"
 
-          # Verify all expected files
+          # Verify expected files
           echo "=== Final libraries ==="
 
           ls -lh "${PREFIX}/lib"
