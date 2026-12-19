@@ -53,24 +53,24 @@ jobs:
         run: |
           file binarm64/supertux.exe
 
-#      - name: Copy Dependencies
-#        shell: pwsh
-#        run: |
-#          Copy-Item C:\msys64\mingw64\bin\libflac-8.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libjpeg-8.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libmikmod-2.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libogg-0.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libpng15-15.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libtiff-5.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libvorbis-0.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libvorbisfile-3.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libwebp-2.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\libwinpthread-1.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\sdl.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\sdl_image.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\sdl_mixer.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\smpeg.dll download/binarm64/
-#          Copy-Item C:\msys64\mingw64\bin\zlib1.dll download/binarm64/
+      - name: Copy Dependencies
+        shell: pwsh
+        run: |
+#          Copy-Item /external/mingw64_windows_arm64/bin/libflac-8.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libjpeg-8.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libmikmod-2.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libogg-0.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libpng15-15.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libtiff-5.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libvorbis-0.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libvorbisfile-3.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libwebp-2.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/libwinpthread-1.dll download/binarm64/
+          Copy-Item /external/mingw64_windows_arm64/bin/sdl.dll download/binarm64/
+          Copy-Item /external/mingw64_windows_arm64/bin/sdl_image.dll download/binarm64/
+          Copy-Item /external/mingw64_windows_arm64/bin/sdl_mixer.dll download/binarm64/
+#          Copy-Item /external/mingw64_windows_arm64/bin/smpeg.dll download/binarm64/
+          Copy-Item /external/mingw64_windows_arm64/bin/zlib1.dll download/binarm64/
 
       - name: Upload 64-Bits
         uses: actions/upload-artifact@v4
@@ -117,24 +117,24 @@ jobs:
         run: |
           file binarmhf/supertux.exe
 
-#      - name: Copy Dependencies
-#        shell: pwsh
-#        run: |
-#          Copy-Item C:\msys64\mingw32\bin\libflac-8.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libjpeg-8.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libmikmod-2.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libogg-0.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libpng15-15.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libtiff-5.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libvorbis-0.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libvorbisfile-3.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libwebp-2.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\libwinpthread-1.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\sdl.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\sdl_image.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\sdl_mixer.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\smpeg.dll download/binarmhf/
-#          Copy-Item C:\msys64\mingw32\bin\zlib1.dll download/binarmhf/
+      - name: Copy Dependencies
+        shell: pwsh
+        run: |
+#          Copy-Item /external/mingw32_windows_armhf/bin/libflac-8.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libjpeg-8.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libmikmod-2.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libogg-0.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libpng15-15.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libtiff-5.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libvorbis-0.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libvorbisfile-3.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libwebp-2.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/libwinpthread-1.dll download/binarmhf/
+          Copy-Item /external/mingw32_windows_armhf/bin/sdl.dll download/binarmhf/
+          Copy-Item /external/mingw32_windows_armhf/bin/sdl_image.dll download/binarmhf/
+          Copy-Item /external/mingw32_windows_armhf/bin/sdl_mixer.dll download/binarmhf/
+#          Copy-Item /external/mingw32_windows_armhf/bin/smpeg.dll download/binarmhf/
+          Copy-Item /external/mingw32_windows_armhf/bin/zlib1.dll download/binarmhf/
 
       - name: Upload 32-Bits
         uses: actions/upload-artifact@v4
