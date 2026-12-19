@@ -37,33 +37,17 @@ jobs:
         run: |
           mkdir -p binarm64 objarm64
 
-
-      - name: Inspect VERSIONINFO in libraries
+      - name: Remove duplicate SDL VERSIONINFO
         shell: bash
         run: |
-          echo "=== Searching libraries ==="
-
-          find external -type f \( -name '*.a' -o -name '*.dll.a' \) |
-          while read LIB; do
-            echo "Checking: $LIB"
-
-            llvm-ar t "$LIB" 2>/dev/null |
-            grep -i 'version\.o' &&
-            echo "FOUND IN: $LIB"
+          for LIB in \
+            external/mingw64_windows_arm64/lib/libSDL.a
+          do
+            if [ -f "$LIB" ]; then
+              llvm-ar d "$LIB" version.o
+              llvm-ar t "$LIB" | grep -i version || true
+            fi
           done
-
-          echo "=== Inspect resource.o ==="
-
-          llvm-readobj --coff-resources objarm64/resource.o || true
-
-          echo "=== Inspect linker configuration ==="
-
-          clang++ -### -march=armv8-a \
-            objarm64/resource.o \
-            -Lexternal/mingw64_windows_arm64/lib \
-            -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL \
-            -lopengl32 2>&1
-
 
       - name: Compile 64-Bits (SEH)
         shell: msys2 {0}
@@ -118,6 +102,18 @@ jobs:
         shell: msys2 {0}
         run: |
           mkdir -p binarmhf objarmhf
+
+      - name: Remove duplicate SDL VERSIONINFO
+        shell: bash
+        run: |
+          for LIB in \
+            external/mingw32_windows_armhf/lib/libSDL.a
+          do
+            if [ -f "$LIB" ]; then
+              llvm-ar d "$LIB" version.o
+              llvm-ar t "$LIB" | grep -i version || true
+            fi
+          done
 
       - name: Compile 32-Bits (DWARF)
         shell: msys2 {0}
