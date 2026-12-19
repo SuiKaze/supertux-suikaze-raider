@@ -37,6 +37,34 @@ jobs:
         run: |
           mkdir -p binarm64 objarm64
 
+
+      - name: Inspect VERSIONINFO in libraries
+        shell: bash
+        run: |
+          echo "=== Searching libraries ==="
+
+          find external -type f \( -name '*.a' -o -name '*.dll.a' \) |
+          while read LIB; do
+            echo "Checking: $LIB"
+
+            llvm-ar t "$LIB" 2>/dev/null |
+            grep -i 'version\.o' &&
+            echo "FOUND IN: $LIB"
+          done
+
+          echo "=== Inspect resource.o ==="
+
+          llvm-readobj --coff-resources objarm64/resource.o || true
+
+          echo "=== Inspect linker configuration ==="
+
+          clang++ -### -march=armv8-a \
+            objarm64/resource.o \
+            -Lexternal/mingw64_windows_arm64/lib \
+            -lSDLmain -lSDL_image -lSDL_mixer -lz -lSDL \
+            -lopengl32 2>&1
+
+
       - name: Compile 64-Bits (SEH)
         shell: msys2 {0}
         run: |
@@ -44,6 +72,7 @@ jobs:
           export LIBRARY_PATH="../external/mingw64_windows_arm64/lib"
           cd supertux_0-1-3
           make -f makefile/mingw64_windows_arm.mk \
+            CXX=aarch64-w64-mingw32-clang++ \
             SRC_DIR=src \
             OBJ_DIR=../objarm64 \
             BIN_DIR=../binarm64
@@ -78,11 +107,11 @@ jobs:
       - name: Install Compiler
         uses: msys2/setup-msys2@v2
         with:
-          msystem: CLANGARM32
+          msystem: CLANGARM64
           update: true
           install: >-
-            mingw-w64-clang-arm-clang
-            mingw-w64-clang-arm-lld
+            mingw-w64-clang-aarch64-clang
+            mingw-w64-clang-aarch64-lld
             make
 
       - name: Create Directories
@@ -97,6 +126,7 @@ jobs:
           export LIBRARY_PATH="../external/mingw32_windows_armhf/lib"
           cd supertux_0-1-3
           make -f makefile/mingw32_windows_arm.mk \
+            CXX=armv7-w64-mingw32-clang++ \
             SRC_DIR=src \
             OBJ_DIR=../objarmhf \
             BIN_DIR=../binarmhf
