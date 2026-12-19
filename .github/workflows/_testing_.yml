@@ -1,11 +1,11 @@
 
-name: Build SDL 1.2 Extensions Windows ARM
+name: Build zlib 1.3.1 Windows ARM
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - '.github/workflows/build-sdl12-extensions.yml'
+      - '.github/workflows/build-zlib-arm.yml'
 
 jobs:
   build:
@@ -17,11 +17,15 @@ jobs:
         include:
           - arch: ARM64
             target: aarch64-w64-mingw32
-            prefix: sdl-arm64
+            processor: aarch64
+            rc_format: pe-aarch64-little
+            prefix: zlib-arm64
 
           - arch: ARM32
             target: armv7-w64-mingw32
-            prefix: sdl-arm32
+            processor: armv7
+            rc_format: pe-arm-wince-little
+            prefix: zlib-arm32
 
     env:
       TARGET: ${{ matrix.target }}
@@ -37,8 +41,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             git curl jq xz-utils \
-            make autoconf automake libtool \
-            pkg-config
+            cmake ninja-build
 
       # --------------------------------------------------
       # Download LLVM-MinGW
@@ -85,224 +88,137 @@ jobs:
       - name: Verify compiler
         run: |
           ${TARGET}-clang --version
-          ${TARGET}-clang++ --version
           ${TARGET}-ar --version
 
       # --------------------------------------------------
-      # Download modern Autotools config scripts
+      # Checkout zlib 1.3.1
       # --------------------------------------------------
-      - name: Download config scripts
-        shell: bash
-        run: |
-          mkdir -p config-scripts
-
-          curl -fL --retry 5 --retry-all-errors \
-            https://raw.githubusercontent.com/gcc-mirror/gcc/master/config.sub \
-            -o config-scripts/config.sub
-
-          curl -fL --retry 5 --retry-all-errors \
-            https://raw.githubusercontent.com/gcc-mirror/gcc/master/config.guess \
-            -o config-scripts/config.guess
-
-          chmod +x config-scripts/config.sub
-          chmod +x config-scripts/config.guess
-
-          # Verify ARM64 and ARM32 targets
-          ./config-scripts/config.sub aarch64-w64-mingw32
-          ./config-scripts/config.sub armv7-w64-mingw32
-
-      # --------------------------------------------------
-      # Checkout SDL 1.2
-      # --------------------------------------------------
-      - name: Checkout SDL 1.2
+      - name: Checkout zlib
         uses: actions/checkout@v4
         with:
-          repository: libsdl-org/SDL-1.2
-          ref: main
-          path: SDL-1.2
+          repository: madler/zlib
+          ref: v1.3.1
+          path: zlib
 
       # --------------------------------------------------
-      # Build SDL 1.2 dependency
+      # Configure cross compilation
       # --------------------------------------------------
-      - name: Build SDL 1.2
-        working-directory: SDL-1.2
+      - name: Configure zlib
+        working-directory: zlib
         shell: bash
         run: |
           export CC=${TARGET}-clang
-          export CXX=${TARGET}-clang++
-          export AR=${TARGET}-ar
-          export RANLIB=${TARGET}-ranlib
-          export STRIP=${TARGET}-strip
 
-          if [ ! -f configure ]; then
-            autoreconf -fi
-          fi
-
-          ./configure \
-            --host=${TARGET} \
-            --prefix="${PREFIX}" \
-            --enable-shared \
-            --enable-static \
-            CFLAGS="-O2"
-
-          make -j$(nproc)
-          make install
-
-      # ==================================================
-      # SDL_image 1.2.12
-      # ==================================================
-
-      - name: Download SDL_image
-        shell: bash
-        run: |
-          URL="https://www.libsdl.org/projects/SDL_image/release/SDL_image-1.2.12.tar.gz"
-
-          curl -fL --retry 5 --retry-all-errors \
-            --retry-delay 3 "$URL" -o SDL_image.tar.gz
-
-          tar -tzf SDL_image.tar.gz >/dev/null
-          tar -xzf SDL_image.tar.gz
-
-      # --------------------------------------------------
-      # Update SDL_image config scripts
-      # --------------------------------------------------
-      - name: Update SDL_image config scripts
-        working-directory: SDL_image-1.2.12
-        shell: bash
-        run: |
-          find . -type f -name config.sub \
-            -exec cp "$GITHUB_WORKSPACE/config-scripts/config.sub" {} \;
-
-          find . -type f -name config.guess \
-            -exec cp "$GITHUB_WORKSPACE/config-scripts/config.guess" {} \;
-
-          find . -type f \( -name config.sub -o -name config.guess \) \
-            -exec chmod +x {} \;
-
-      # --------------------------------------------------
-      # Compile SDL_image
-      # --------------------------------------------------
-      - name: Compile SDL_image
-        working-directory: SDL_image-1.2.12
-        shell: bash
-        run: |
-          export CC=${TARGET}-clang
-          export CXX=${TARGET}-clang++
-          export AR=${TARGET}-ar
-          export RANLIB=${TARGET}-ranlib
-          export STRIP=${TARGET}-strip
-
-          export SDL_CONFIG="${PREFIX}/bin/sdl-config"
-
-          ./configure \
-            --host=${TARGET} \
-            --prefix="${PREFIX}/image" \
-            --enable-shared \
-            --enable-static \
-            SDL_CONFIG="${SDL_CONFIG}" \
-            CFLAGS="-O2"
-
-          make -j$(nproc)
-          make install
-
-      # --------------------------------------------------
-      # Upload SDL_image
-      # --------------------------------------------------
-      - name: Upload SDL_image
-        uses: actions/upload-artifact@v4
-        with:
-          name: SDL_image-1.2.12-Windows-${{ matrix.arch }}
-          path: ${{ env.PREFIX }}/image/
-          if-no-files-found: error
-          retention-days: 30
-
-      # ==================================================
-      # SDL_mixer 1.2.12
-      # ==================================================
-
-      - name: Download SDL_mixer
-        shell: bash
-        run: |
-          FILE="SDL_mixer-1.2.12.tar.gz"
-
-          # Official SDL server
-          URL="https://www.libsdl.org/projects/SDL_mixer/release/$FILE"
-
-          echo "Trying official SDL server..."
-
-          if curl -fL --retry 5 --retry-all-errors \
-              --retry-delay 3 "$URL" -o "$FILE"; then
-            echo "Official download successful."
+          # Locate Windows resource compiler
+          if command -v ${TARGET}-windres >/dev/null 2>&1; then
+            RC=${TARGET}-windres
+            RC_FLAGS=""
+          elif command -v llvm-windres >/dev/null 2>&1; then
+            RC=llvm-windres
+            RC_FLAGS="-F ${{ matrix.rc_format }}"
           else
-            echo "Official server failed. Trying mirror..."
-
-            rm -f "$FILE"
-
-            # Void Linux source mirror
-            MIRROR="https://sources.voidlinux.org/SDL_mixer-1.2.12/$FILE"
-
-            curl -fL --retry 5 --retry-all-errors \
-              --retry-delay 3 "$MIRROR" -o "$FILE"
+            echo "Windows resource compiler not found"
+            exit 1
           fi
 
-          # Verify archive
-          echo "Verifying SDL_mixer archive..."
+          echo "Resource compiler: $RC"
 
-          echo "1644308279a975799049e4826af2cfc787cad2abb11aa14562e402521f86992a  $FILE" \
-            | sha256sum -c -
+          mkdir build
 
-          tar -tzf "$FILE" >/dev/null
-          tar -xzf "$FILE"
+          cmake -S . -B build \
+            -G Ninja \
+            -DCMAKE_SYSTEM_NAME=Windows \
+            -DCMAKE_SYSTEM_PROCESSOR=${{ matrix.processor }} \
+            -DCMAKE_C_COMPILER=${CC} \
+            -DCMAKE_RC_COMPILER=${RC} \
+            -DCMAKE_RC_FLAGS="${RC_FLAGS}" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
+            -DBUILD_SHARED_LIBS=ON \
+            -DZLIB_BUILD_EXAMPLES=OFF
 
       # --------------------------------------------------
-      # Update SDL_mixer config scripts
+      # Compile zlib
       # --------------------------------------------------
-      - name: Update SDL_mixer config scripts
-        working-directory: SDL_mixer-1.2.12
+      - name: Compile zlib
+        working-directory: zlib
+        run: |
+          cmake --build build --parallel $(nproc)
+
+      # --------------------------------------------------
+      # Install zlib
+      # --------------------------------------------------
+      - name: Install zlib
+        working-directory: zlib
+        run: |
+          cmake --install build
+
+      # --------------------------------------------------
+      # Prepare libraries
+      # --------------------------------------------------
+      - name: Prepare zlib libraries
         shell: bash
         run: |
-          find . -type f -name config.sub \
-            -exec cp "$GITHUB_WORKSPACE/config-scripts/config.sub" {} \;
+          echo "=== Installed files ==="
+          find "${PREFIX}" -type f
 
-          find . -type f -name config.guess \
-            -exec cp "$GITHUB_WORKSPACE/config-scripts/config.guess" {} \;
+          echo "=== Locate static library ==="
 
-          find . -type f \( -name config.sub -o -name config.guess \) \
-            -exec chmod +x {} \;
+          STATIC_LIB=$(find "${PREFIX}/lib" \
+            -maxdepth 1 -type f \
+            -name '*zlibstatic*.a' \
+            -print -quit)
+
+          if [ -z "$STATIC_LIB" ]; then
+            echo "Static library not found"
+            exit 1
+          fi
+
+          mv "$STATIC_LIB" "${PREFIX}/lib/libz.a"
+
+          echo "=== Locate import library ==="
+
+          IMPORT_LIB=$(find "${PREFIX}/lib" \
+            -maxdepth 1 -type f \
+            -name '*.dll.a' \
+            -print -quit)
+
+          if [ -z "$IMPORT_LIB" ]; then
+            echo "Import library not found"
+            find "${PREFIX}/lib" -type f
+            exit 1
+          fi
+
+          mv "$IMPORT_LIB" "${PREFIX}/lib/libz.dll.a"
+
+          echo "=== Verify DLL ==="
+
+          DLL=$(find "${PREFIX}/bin" \
+            -maxdepth 1 -type f \
+            -iname 'zlib1.dll' \
+            -print -quit)
+
+          if [ -z "$DLL" ]; then
+            echo "zlib1.dll not found"
+            find "${PREFIX}" -type f
+            exit 1
+          fi
+
+          # Verify architecture
+          llvm-mingw/bin/llvm-readobj \
+            --file-headers "$DLL" | grep -E "Machine:"
+
+          echo "=== Final libraries ==="
+          ls -lh "${PREFIX}/lib"
+          ls -lh "${PREFIX}/bin"
 
       # --------------------------------------------------
-      # Compile SDL_mixer
+      # Upload artifact
       # --------------------------------------------------
-      - name: Compile SDL_mixer
-        working-directory: SDL_mixer-1.2.12
-        shell: bash
-        run: |
-          export CC=${TARGET}-clang
-          export CXX=${TARGET}-clang++
-          export AR=${TARGET}-ar
-          export RANLIB=${TARGET}-ranlib
-          export STRIP=${TARGET}-strip
-
-          export SDL_CONFIG="${PREFIX}/bin/sdl-config"
-
-          ./configure \
-            --host=${TARGET} \
-            --prefix="${PREFIX}/mixer" \
-            --enable-shared \
-            --enable-static \
-            SDL_CONFIG="${SDL_CONFIG}" \
-            CFLAGS="-O2"
-
-          make -j$(nproc)
-          make install
-
-      # --------------------------------------------------
-      # Upload SDL_mixer
-      # --------------------------------------------------
-      - name: Upload SDL_mixer
+      - name: Upload zlib
         uses: actions/upload-artifact@v4
         with:
-          name: SDL_mixer-1.2.12-Windows-${{ matrix.arch }}
-          path: ${{ env.PREFIX }}/mixer/
+          name: zlib-1.3.1-Windows-${{ matrix.arch }}
+          path: ${{ env.PREFIX }}/
           if-no-files-found: error
           retention-days: 30
