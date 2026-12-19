@@ -78,11 +78,11 @@ jobs:
       - name: Install Compiler
         uses: msys2/setup-msys2@v2
         with:
-          msystem: UCRT64
+          msystem: CLANGARM32
           update: true
           install: >-
-            mingw-w64-ucrt-x86_64-clang
-            mingw-w64-ucrt-x86_64-llvm
+            mingw-w64-clang-arm-clang
+            mingw-w64-clang-arm-lld
             make
 
       - name: Create Directories
